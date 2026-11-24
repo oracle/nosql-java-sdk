@@ -79,6 +79,7 @@ public abstract class Request {
     private int rateLimitDelayedMs;
     private boolean preferThrottling;
     private boolean drlOptIn;
+    boolean isIdempotent;
 
     /**
      * @hidden
@@ -144,6 +145,24 @@ public abstract class Request {
         if (timeoutMs == 0) {
             timeoutMs = config.getDefaultRequestTimeout();
         }
+        return this;
+    }
+
+    /**
+     * Marks this request as safe to repeat. For a {@link PutRequest} or
+     * {@link QueryRequest}, setting this flag to true allows the driver to
+     * retry when the outcome of the original attempt is unknown, for example
+     * if a network failure prevents the driver from receiving the response.
+     * The service may already have applied the first attempt. Set this flag
+     * only if the application can accept the operation executing again.
+     * <p>
+     * The default is false, which uses the request's normal retry rules.
+     *
+     * @param isIdempotent true if the application can safely repeat the request
+     * @return this request
+     */
+    public Request setIsIdempotent(boolean isIdempotent) {
+        this.isIdempotent = isIdempotent;
         return this;
     }
 
@@ -661,6 +680,7 @@ public abstract class Request {
         other.namespace = this.namespace;
         other.startNanos = this.startNanos;
         other.retryStats = this.retryStats;
+        other.isIdempotent = this.isIdempotent;
         other.readRateLimiter = this.readRateLimiter;
         other.writeRateLimiter = this.writeRateLimiter;
         other.rateLimitDelayedMs = this.rateLimitDelayedMs;
