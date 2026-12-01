@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import oracle.nosql.driver.ops.AddReplicaRequest;
 import oracle.nosql.driver.ops.DropReplicaRequest;
 import oracle.nosql.driver.ops.PreparedStatement;
+import oracle.nosql.driver.ops.PutRequest;
 import oracle.nosql.driver.ops.QueryRequest;
 import oracle.nosql.driver.ops.SystemRequest;
 import oracle.nosql.driver.ops.SystemResult;
@@ -34,6 +35,48 @@ public class RequestTest {
                      request.copyInternal().getDurability());
         assertEquals(Durability.COMMIT_SYNC,
                      request.copy().getDurability());
+    }
+
+    @Test
+    public void testPutRetryDependsOnOption() {
+        PutRequest request = new PutRequest();
+        assertFalse(request.shouldRetry());
+        assertFalse(request.setReturnRow(true).shouldRetry());
+        assertTrue(request.setIsIdempotent(true).shouldRetry());
+        assertFalse(request.setIsIdempotent(false).shouldRetry());
+        assertTrue(request.setOption(PutRequest.Option.IfPresent).shouldRetry());
+        assertTrue(request.setOption(PutRequest.Option.IfAbsent).shouldRetry());
+        assertFalse(request.setOption(null).shouldRetry());
+        assertTrue(request.setMatchVersion(Version.createVersion(new byte[]{1}))
+                          .shouldRetry());
+    }
+
+    @Test
+    public void testQueryRetryOptInIsCopied() {
+        QueryRequest request = new QueryRequest();
+        assertFalse(request.shouldRetry());
+        request.setIsIdempotent(true);
+        assertTrue(request.shouldRetry());
+        assertTrue(request.copy().shouldRetry());
+        assertTrue(request.copyInternal().shouldRetry());
+        assertFalse(request.setIsIdempotent(false).shouldRetry());
+    }
+
+    @Test
+    public void testQueryRetryUsesPreparedOperation() {
+        String select = "select * from t";
+        QueryRequest read = new QueryRequest().setStatement(select);
+        assertFalse(read.shouldRetry());
+        read.setPreparedStatement(preparedStatement(select, (byte)5));
+        assertTrue(read.shouldRetry());
+        assertTrue(read.copyInternal().shouldRetry());
+
+        String update = "update t set n = n + 1 where id = 1";
+        QueryRequest write = new QueryRequest().setStatement(update);
+        assertFalse(write.shouldRetry());
+        write.setPreparedStatement(preparedStatement(update, (byte)6));
+        assertFalse(write.shouldRetry());
+        assertTrue(write.setIsIdempotent(true).shouldRetry());
     }
 
     @Test
@@ -133,6 +176,19 @@ public class RequestTest {
 
     @Test
     public void testQueryRequestMetadataBeforeDriverComputation() {
+        PreparedStatement prepared =
+            preparedStatement("select count(*) from table", (byte)5);
+        QueryRequest request =
+            new QueryRequest().setPreparedStatement(prepared);
+
+        new QueryDriver(request);
+
+        assertEquals("ns", request.getNamespace());
+        assertEquals("table", request.getTableName());
+    }
+
+    private static PreparedStatement preparedStatement(String sql,
+                                                       byte operation) {
         ArrayList<byte[]> proxyStatements = new ArrayList<byte[]>();
         proxyStatements.add(new byte[] {1});
         ArrayList<String> namespaces = new ArrayList<String>();
@@ -140,8 +196,8 @@ public class RequestTest {
         ArrayList<String> tableNames = new ArrayList<String>();
         tableNames.add("table");
 
-        PreparedStatement prepared = new PreparedStatement(
-            "select count(*) from table",
+        return new PreparedStatement(
+            sql,
             null,
             null,
             proxyStatements,
@@ -151,15 +207,8 @@ public class RequestTest {
             null,
             namespaces,
             tableNames,
-            (byte)5,
+            operation,
             0,
             null);
-        QueryRequest request =
-            new QueryRequest().setPreparedStatement(prepared);
-
-        new QueryDriver(request);
-
-        assertEquals("ns", request.getNamespace());
-        assertEquals("table", request.getTableName());
     }
 }

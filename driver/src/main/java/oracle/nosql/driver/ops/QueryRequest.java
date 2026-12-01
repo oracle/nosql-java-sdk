@@ -1207,12 +1207,19 @@ public class QueryRequest extends DurableRequest implements AutoCloseable {
         }
     }
 
+    @Override
+    public QueryRequest setIsIdempotent(boolean isIdempotent) {
+        super.setIsIdempotent(isIdempotent);
+        return this;
+    }
+
     /**
      * @hidden
      */
     @Override
     public boolean shouldRetry() {
-        return false;
+        return isIdempotent ||
+            (preparedStatement != null && !preparedStatement.doesWrites());
     }
 
     /**
