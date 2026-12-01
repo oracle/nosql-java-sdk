@@ -34,6 +34,12 @@ import oracle.nosql.driver.values.MapValue;
  * {@link #setMatchVersion} to specify the version to match</li>
  * </ul>
  * <p>
+ * After a transport failure, the driver can retry a conditional put.
+ * To allow retries for an unconditional put, call
+ * {@link #setIsIdempotent(boolean) setIsIdempotent(true)}. If the first
+ * write committed before its response was lost, a retry of an unconditional
+ * put or a put with {@link Option#IfPresent} can update the row again.
+ * <p>
  * Information about the existing row can be returned on failure of a put
  * operation using {@link Option#IfVersion} or {@link Option#IfAbsent} by
  * using {@link #setReturnRow}. Requesting this information incurs
@@ -542,5 +548,19 @@ public class PutRequest extends WriteRequest {
     @Override
     public boolean doesReads() {
         return (option != null || getReturnRow());
+    }
+
+    @Override
+    public PutRequest setIsIdempotent(boolean isIdempotent) {
+        super.setIsIdempotent(isIdempotent);
+        return this;
+    }
+
+    /**
+     * @hidden
+     */
+    @Override
+    public boolean shouldRetry() {
+        return isIdempotent || getOption() != null;
     }
 }
