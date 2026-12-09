@@ -107,16 +107,19 @@ public class Region {
     public static final Region AF_CASABLANCA_1 = register("af-casablanca-1", Realm.OC1, "lej");
     public static final Region AF_JOHANNESBURG_1 = register("af-johannesburg-1", Realm.OC1, "jnb");
     public static final Region AF_NAIROBI_1 = register("af-nairobi-1", Realm.OC1, "kxt");
+    public static final Region AF_SETTAT_1 = register("af-settat-1", Realm.OC1, "mua");
     public static final Region AP_BATAM_1 = register("ap-batam-1", Realm.OC1, "hsg");
     public static final Region AP_CHENNAI_1 = register("ap-chennai-1", Realm.OC1, "des");
     public static final Region AP_CHUNCHEON_1 = register("ap-chuncheon-1", Realm.OC1, "yny");
     public static final Region AP_DELHI_1 = register("ap-delhi-1", Realm.OC1, "onm");
     public static final Region AP_HYDERABAD_1 = register("ap-hyderabad-1", Realm.OC1, "hyd");
+    public static final Region AP_KUALALUMPUR_1 = register("ap-kualalumpur-1", Realm.OC1, "jbz");
     public static final Region AP_KULAI_1 = register("ap-kulai-1", Realm.OC1, "fyv");
     public static final Region AP_KULAI_2 = register("ap-kulai-2", Realm.OC1, "jbp");
     public static final Region AP_MELBOURNE_1 = register("ap-melbourne-1", Realm.OC1, "mel");
     public static final Region AP_MUMBAI_1 = register("ap-mumbai-1", Realm.OC1, "bom");
     public static final Region AP_OSAKA_1 = register("ap-osaka-1", Realm.OC1, "kix");
+    public static final Region AP_PATHUMTHANI_2 = register("ap-pathumthani-2", Realm.OC1, "jdg");
     public static final Region AP_SEOUL_1 = register("ap-seoul-1", Realm.OC1, "icn");
     public static final Region AP_SINGAPORE_1 = register("ap-singapore-1", Realm.OC1, "sin");
     public static final Region AP_SINGAPORE_2 = register("ap-singapore-2", Realm.OC1, "xsp");
@@ -151,12 +154,14 @@ public class Region {
     public static final Region UK_CARDIFF_1 = register("uk-cardiff-1", Realm.OC1, "cwl");
     public static final Region UK_LONDON_1 = register("uk-london-1", Realm.OC1, "lhr");
     public static final Region US_ABILENE_1 = register("us-abilene-1", Realm.OC1, "abl");
+    public static final Region US_ABILENE_2 = register("us-abilene-2", Realm.OC1, "jcn");
     public static final Region US_ASHBURN_1 = register("us-ashburn-1", Realm.OC1, "iad");
     public static final Region US_BOARDMAN_1 = register("us-boardman-1", Realm.OC1, "nhj");
     public static final Region US_CHICAGO_1 = register("us-chicago-1", Realm.OC1, "ord");
     public static final Region US_COLUMBUS_1 = register("us-columbus-1", Realm.OC1, "vkz");
     public static final Region US_DALLAS_1 = register("us-dallas-1", Realm.OC1, "dfw");
     public static final Region US_DESMOINES_1 = register("us-desmoines-1", Realm.OC1, "kqq");
+    public static final Region US_FARGO_1 = register("us-fargo-1", Realm.OC1, "hzz");
     public static final Region US_LENEXA_1 = register("us-lenexa-1", Realm.OC1, "lxo");
     public static final Region US_PHOENIX_1 = register("us-phoenix-1", Realm.OC1, "phx");
     public static final Region US_QUINCY_1 = register("us-quincy-1", Realm.OC1, "eem");
@@ -241,7 +246,11 @@ public class Region {
     public static final Region AP_MITAKA_1 = register("ap-mitaka-1", Realm.OC50, "mfq");
     public static final Region EU_BUDAPEST_1 = register("eu-budapest-1", Realm.OC51, "jsk");
     public static final Region SA_RIODEJANEIRO_1 = register("sa-riodejaneiro-1", Realm.OC52, "hnw");
+    public static final Region SA_SAOPAULO_2 = register("sa-saopaulo-2", Realm.OC52, "shh");
+    public static final Region SA_CHARLIEVILLE_2 = register("sa-charlieville-2", Realm.OC53, "pzn");
+    public static final Region SA_NASSAU_1 = register("sa-nassau-1", Realm.OC53, "rto");
     public static final Region SA_BELENZINHO_1 = register("sa-belenzinho-1", Realm.OC54, "trx");
+    public static final Region SA_BUENOSAIRES_2 = register("sa-buenosaires-2", Realm.OC54, "afh");
     public static final Region SA_SAOPAULO_3 = register("sa-saopaulo-3", Realm.OC54, "lmp");
     public static final Region AP_EASTOSAKA_1 = register("ap-eastosaka-1", Realm.OC55, "dqf");
     public static final Region AP_WESTTOKYO_1 = register("ap-westtokyo-1", Realm.OC55, "zwe");
@@ -250,6 +259,7 @@ public class Region {
     public static final Region US_TUKWILA_5 = register("us-tukwila-5", Realm.OC60, "xad");
     public static final Region US_TUKWILA_6 = register("us-tukwila-6", Realm.OC61, "xab");
     public static final Region US_TUKWILA_7 = register("us-tukwila-7", Realm.OC62, "xac");
+    public static final Region AP_KYUSHU_1 = register("ap-kyushu-1", Realm.OC64, "jcz");
     public static final Region AP_TOKYO_2 = register("ap-tokyo-2", Realm.OC64, "jcu");
     public static final Region AP_OLYMPIC_2 = register("ap-olympic-2", Realm.OC88, "jdx");
     /* Known Regions end generated code */
@@ -611,6 +621,7 @@ public class Region {
         static final Realm OC50 = new Realm("opencanvas.jp", "oc50");
         static final Realm OC51 = new Realm("oraclecloud51.com", "oc51");
         static final Realm OC52 = new Realm("oraclecloud52.com", "oc52");
+        static final Realm OC53 = new Realm("oraclecloud53.com", "oc53");
         static final Realm OC54 = new Realm("portalclarocco.com.br", "oc54");
         static final Realm OC55 = new Realm("svcl.jp", "oc55");
         static final Realm OC57 = new Realm("eonecloud.com", "oc57");
