@@ -157,9 +157,13 @@ public abstract class Request {
      * only if the application can accept the operation executing again.
      * <p>
      * The default is false, which uses the request's normal retry rules.
+     * <p>
+     * Note this does not appy to subrequests executed in a
+     * {@link WriteMultipleRequest}.
      *
      * @param isIdempotent true if the application can safely repeat the request
      * @return this request
+     * @hidden
      */
     public Request setIsIdempotent(boolean isIdempotent) {
         this.isIdempotent = isIdempotent;
