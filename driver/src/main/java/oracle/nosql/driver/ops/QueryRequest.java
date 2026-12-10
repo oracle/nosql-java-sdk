@@ -1207,6 +1207,9 @@ public class QueryRequest extends DurableRequest implements AutoCloseable {
         }
     }
 
+    /**
+     * @hidden
+     */
     @Override
     public QueryRequest setIsIdempotent(boolean isIdempotent) {
         super.setIsIdempotent(isIdempotent);

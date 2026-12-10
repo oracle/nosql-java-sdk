@@ -550,6 +550,9 @@ public class PutRequest extends WriteRequest {
         return (option != null || getReturnRow());
     }
 
+    /**
+     * @hidden
+     */
     @Override
     public PutRequest setIsIdempotent(boolean isIdempotent) {
         super.setIsIdempotent(isIdempotent);
@@ -561,6 +564,6 @@ public class PutRequest extends WriteRequest {
      */
     @Override
     public boolean shouldRetry() {
-        return isIdempotent || getOption() != null;
+        return isIdempotent;
     }
 }
