@@ -8,6 +8,7 @@
 package oracle.nosql.driver;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -16,6 +17,7 @@ import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -144,6 +146,51 @@ public class ChangeStreamTest extends ProxyTestBase {
         proxySerialVersion = lres.getServerSerialVersion();
         for (String tableName: lres.getTables()) {
             existingTables.add(tableName);
+        }
+    }
+
+
+    @Test
+    public void listTablesByChangeStreamingEnabled() throws Exception {
+        assumeFalse(onprem);
+        myBeforeTest();
+
+        String suffix = Long.toUnsignedString(System.nanoTime());
+        String enabledTable = "cdcListEnabled_" + suffix;
+        String disabledTable = "cdcListDisabled_" + suffix;
+        boolean streamingEnabled = false;
+        try {
+            tableOperation(handle, "create table " + enabledTable +
+                "(id integer, primary key(id))",
+                new TableLimits(500, 500, 1), 20000);
+            tableOperation(handle, "create table " + disabledTable +
+                "(id integer, primary key(id))",
+                new TableLimits(500, 500, 1), 20000);
+            enableDisableStreamingWithRateLimiting(handle, enabledTable, true);
+            streamingEnabled = true;
+
+            ListTablesResult enabledTables = handle.listTables(
+                new ListTablesRequest().setChangeStreamingEnabled(true));
+            List<String> enabledNames = Arrays.asList(
+                enabledTables.getTables());
+            assertTrue("enabled table missing from filtered list",
+                       enabledNames.contains(enabledTable));
+            assertFalse("disabled table returned by enabled filter",
+                        enabledNames.contains(disabledTable));
+
+            ListTablesResult disabledTables = handle.listTables(
+                new ListTablesRequest().setChangeStreamingEnabled(false));
+            List<String> disabledNames = Arrays.asList(
+                disabledTables.getTables());
+            assertTrue("disabled table missing from filtered list",
+                       disabledNames.contains(disabledTable));
+            assertFalse("enabled table returned by disabled filter",
+                        disabledNames.contains(enabledTable));
+        } finally {
+            if (streamingEnabled) {
+                enableDisableStreamingWithRateLimiting(handle, enabledTable,
+                                                       false);
+            }
         }
     }
 
