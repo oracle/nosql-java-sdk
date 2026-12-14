@@ -46,7 +46,7 @@ project. The version changes with each release.
 <dependency>
   <groupId>com.oracle.nosql.sdk</groupId>
   <artifactId>nosqldriver</artifactId>
-  <version>6.0.1_SNAPSHOT</version>
+  <version>6.0.1-SNAPSHOT</version>
 </dependency>
 ```
 
