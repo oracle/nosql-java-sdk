@@ -230,8 +230,8 @@ public class SystemResult extends Result {
                 resultString = res.resultString;
                 state = res.state;
             } catch (InterruptedException ie) {
-                throw new NoSQLException("waitForCompletion interrupted: " +
-                                         ie.getMessage());
+                Thread.currentThread().interrupt();
+                throw new NoSQLException("waitForCompletion interrupted", ie);
             }
         } while (!state.equals(State.COMPLETE));
     }

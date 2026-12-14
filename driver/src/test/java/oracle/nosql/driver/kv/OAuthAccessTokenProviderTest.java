@@ -9,12 +9,12 @@ package oracle.nosql.driver.kv;
 
 import static oracle.nosql.driver.util.HttpConstants.AUTHORIZATION;
 import static oracle.nosql.driver.util.HttpConstants.KV_SECURITY_PATH;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -51,10 +51,10 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 @SuppressWarnings("restriction")
 public class OAuthAccessTokenProviderTest {
@@ -93,7 +93,7 @@ public class OAuthAccessTokenProviderTest {
     private static volatile int logoutStatus = HttpURLConnection.HTTP_OK;
     private static volatile String logoutErrorBody = "";
 
-    @BeforeClass
+    @BeforeAll
     public static void staticSetUp() throws Exception {
         OAuthAccessTokenProvider.disableSSLHook = true;
         server = HttpServer.create(new InetSocketAddress(port), 0);
@@ -161,7 +161,7 @@ public class OAuthAccessTokenProviderTest {
         });
     }
 
-    @AfterClass
+    @AfterAll
     public static void staticTearDown() throws Exception {
         OAuthAccessTokenProvider.disableSSLHook = false;
         if (server != null) {
@@ -169,7 +169,7 @@ public class OAuthAccessTokenProviderTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void resetTestState() {
         loginCounter.set(0);
         logoutCounter.set(0);
@@ -300,8 +300,8 @@ public class OAuthAccessTokenProviderTest {
         } catch (NoSQLException expected) {
             final long elapsedMs =
                 (System.nanoTime() - startNanos) / 1_000_000;
-            assertTrue("OAuth login exceeded request timeout: " + elapsedMs,
-                       elapsedMs < loginDelayMs);
+            assertTrue(elapsedMs < loginDelayMs,
+                       "OAuth login exceeded request timeout: " + elapsedMs);
         } finally {
             Thread.sleep(loginDelayMs + 100);
             loginDelayMs = 0;
@@ -326,8 +326,8 @@ public class OAuthAccessTokenProviderTest {
             final long elapsedMs =
                 TimeUnit.NANOSECONDS.toMillis(
                     System.nanoTime() - startNanos);
-            assertTrue("OAuth login reused the original timeout: " +
-                       elapsedMs, elapsedMs < 150);
+            assertTrue(elapsedMs < 150, "OAuth login reused the original timeout: " +
+                       elapsedMs);
         } finally {
             Thread.sleep(loginDelayMs + 100);
             loginDelayMs = 0;
@@ -992,8 +992,8 @@ public class OAuthAccessTokenProviderTest {
                                           String... excludedValues) {
         final String messages = handler.getMessages();
         for (String value : excludedValues) {
-            assertFalse("Log contains sensitive value: " + value,
-                        messages.contains(value));
+            assertFalse(messages.contains(value),
+                        "Log contains sensitive value: " + value);
         }
     }
 
@@ -1087,8 +1087,8 @@ public class OAuthAccessTokenProviderTest {
                    System.currentTimeMillis() < limit) {
                 Thread.sleep(50);
             }
-            assertTrue("Timed out waiting for refresh callback",
-                       tokenCounter.get() >= 2);
+            assertTrue(tokenCounter.get() >= 2,
+                       "Timed out waiting for refresh callback");
         }
     }
 

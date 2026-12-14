@@ -15,8 +15,7 @@ import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import io.netty.handler.codec.http.DefaultHttpHeadersFactory;
-import io.netty.handler.codec.http.HttpHeaders;
+import oracle.nosql.driver.HttpHeaders;
 
 /**
  * Utility methods to facilitate Logging.
@@ -135,9 +134,7 @@ public class LogUtil {
         }
 
         final HttpHeaders formatted =
-            DefaultHttpHeadersFactory.headersFactory()
-                .withValidation(false)
-                .newHeaders();
+            new HttpHeaders();
         for (Map.Entry<String, String> entry : headers) {
             formatted.add(entry.getKey(),
                           formatHeaderValueForLog(entry.getKey(),

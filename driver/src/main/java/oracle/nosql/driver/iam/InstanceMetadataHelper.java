@@ -15,13 +15,10 @@ import static oracle.nosql.driver.util.HttpConstants.CONTENT_TYPE;
 import java.io.IOException;
 import java.util.logging.Logger;
 
+import oracle.nosql.driver.HttpHeaders;
 import oracle.nosql.driver.httpclient.HttpClient;
 import oracle.nosql.driver.util.HttpRequestUtil;
-
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonParser;
-import io.netty.handler.codec.http.DefaultHttpHeaders;
-import io.netty.handler.codec.http.HttpHeaders;
+import oracle.nosql.driver.util.json.JsonParser;
 
 /**
  * @hidden
@@ -30,7 +27,6 @@ import io.netty.handler.codec.http.HttpHeaders;
  * Helper class to fetch instance metadata from metadata service URL.
  */
 class InstanceMetadataHelper {
-    private static final JsonFactory factory = new JsonFactory();
 
     /* Instance metadata service base URL */
     private static final String METADATA_SERVICE_BASE_URL =
@@ -40,8 +36,6 @@ class InstanceMetadataHelper {
 
     /* The authorization header need to send to metadata service since V2 */
     static final String AUTHORIZATION_HEADER_VALUE = "Bearer Oracle";
-    private static final String METADATA_SERVICE_HOST =
-        "169.254.169.254";
 
     static String getInstanceMetadaURL(String baseMetadataURL) {
         return baseMetadataURL + "instance/";
@@ -59,12 +53,7 @@ class InstanceMetadataHelper {
         logTrace(logger, "Fetch instance metadata using " + instanceMDURL);
         HttpClient client = null;
         try {
-            client = HttpClient.createMinimalClient(METADATA_SERVICE_HOST,
-                80,
-                null,
-                0,
-                "InstanceMDClient",
-                logger);
+            client = new HttpClient(null, null, 0);
 
             HttpRequestUtil.HttpResponse response = HttpRequestUtil.doGetRequest
                 (client, instanceMDURL, headers(), timeout, logger);
@@ -108,18 +97,18 @@ class InstanceMetadataHelper {
     }
 
     private static HttpHeaders headers() {
-        return new DefaultHttpHeaders()
+        return new HttpHeaders()
             .set(CONTENT_TYPE, APPLICATION_JSON)
             .set(AUTHORIZATION, AUTHORIZATION_HEADER_VALUE);
     }
 
     private static String findKeyValue(String key, String response) {
         try {
-            JsonParser parser = factory.createParser(response);
-            if (parser.getCurrentToken() == null) {
+            JsonParser parser = new JsonParser(response, null);
+            if (parser.currentToken() == null) {
                 parser.nextToken();
             }
-            while (parser.getCurrentToken() != null) {
+            while (parser.currentToken() != null) {
                 String field = findField(
                     response, parser, key);
                 if (field != null) {

@@ -19,7 +19,16 @@ information.
 
 ## Requirements
 
-Java versions 11 and higher are supported.
+The SDK requires Java 27 or later and has no external runtime dependencies.
+Share one handle across virtual threads and create a separate request for each
+concurrent operation. Existing synchronous calls such as `handle.get(request)`
+and `handle.put(request)` can run directly on a virtual thread.
+
+Custom authorization providers that override `setRequiredHeaders` use
+`oracle.nosql.driver.HttpHeaders`. TLS configuration accepts
+`javax.net.ssl.SSLContext` and JSSE named groups. The JDK HTTP client manages
+connection pooling, network workers, and HTTP chunk sizes. The corresponding
+legacy tuning methods are deprecated.
 
 ## Installation
 
@@ -30,14 +39,14 @@ The Oracle NoSQL SDK for Java can be included in a project in 2 ways:
 
 ### Install as a Project Dependency
 
-This dependency can be used to include the SDK and its dependencies in your
+This dependency can be used to include the SDK in your
 project. The version changes with each release.
 
 ```
 <dependency>
   <groupId>com.oracle.nosql.sdk</groupId>
   <artifactId>nosqldriver</artifactId>
-  <version>5.4.25</version>
+  <version>6.0.1</version>
 </dependency>
 ```
 
@@ -45,7 +54,7 @@ project. The version changes with each release.
 
 You can download the Oracle NoSQL SDK for Java as an archive from
 [GitHub](https://github.com/oracle/nosql-java-sdk/releases). The archive
-contains the runtime library and its dependencies, examples, and
+contains the runtime library, examples, and
 API documentation.
 
 ## Documentation
@@ -509,6 +518,11 @@ against the Oracle NoSQL
 Database, the NoSQL Database Cloud Service or an instance of the Oracle
 NoSQL Cloud Simulator. The code that differentiates among the configurations
 is in the file Common.java and can be examined to understand the differences.
+
+`BasicTableExample.readRowsConcurrently` reads three rows using one virtual
+thread per key. Each task calls `handle.get()` with its own request and shares
+the same handle. The example submits all three reads before collecting the
+results in input order.
 
 ### Running Examples from a Repository Clone
 

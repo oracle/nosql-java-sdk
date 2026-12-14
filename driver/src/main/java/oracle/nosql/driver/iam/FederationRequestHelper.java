@@ -12,8 +12,6 @@ import static oracle.nosql.driver.util.HttpConstants.*;
 import static oracle.nosql.driver.util.LogUtil.logHeaderValue;
 import static oracle.nosql.driver.util.LogUtil.redactSensitiveValue;
 
-import java.io.IOException;
-import java.io.StringWriter;
 import java.net.URI;
 import java.security.PrivateKey;
 import java.util.Date;
@@ -24,13 +22,11 @@ import java.util.logging.Logger;
 
 import oracle.nosql.driver.httpclient.HttpClient;
 import oracle.nosql.driver.iam.CertificateSupplier.X509CertificateKeyPair;
-import oracle.nosql.driver.util.HttpRequestUtil;
 import oracle.nosql.driver.util.HttpRequestUtil.HttpResponse;
+import oracle.nosql.driver.util.HttpRequestUtil;
 
-import com.fasterxml.jackson.core.JsonGenerator;
 
-import io.netty.handler.codec.http.DefaultHttpHeaders;
-import io.netty.handler.codec.http.HttpHeaders;
+import oracle.nosql.driver.HttpHeaders;
 
 /**
  * @hidden
@@ -101,30 +97,15 @@ class FederationRequestHelper {
             String certificate,
             Set<String> interCerts,
             String purpose) {
-        try {
-            StringWriter sw = new StringWriter();
-            try (JsonGenerator gen = createGenerator(sw)) {
-                gen.writeStartObject();
-                gen.writeStringField("publicKey", publicKey);
-                gen.writeStringField("certificate", certificate);
-                gen.writeStringField("purpose", purpose);
-                gen.writeStringField("fingerprintAlgorithm",
-                    DEFAULT_FINGERPRINT);
-
-                gen.writeFieldName("intermediateCertificates");
-                gen.writeStartArray();
-                for (String interCert : interCerts) {
-                    gen.writeString(interCert);
-                }
-                gen.writeEndArray();
-                gen.writeEndObject();
-            }
-
-            return sw.toString();
-        } catch (IOException ioe) {
-            throw new IllegalStateException(
-                "Error getting federation request body", ioe);
-        }
+        var certificates = new oracle.nosql.driver.values.ArrayValue();
+        interCerts.forEach(certificates::add);
+        return new oracle.nosql.driver.values.MapValue(true, 5)
+            .put("publicKey", publicKey)
+            .put("certificate", certificate)
+            .put("purpose", purpose)
+            .put("fingerprintAlgorithm", DEFAULT_FINGERPRINT)
+            .put("intermediateCertificates", certificates)
+            .toJson();
     }
 
     /*
@@ -180,7 +161,7 @@ class FederationRequestHelper {
                        "Resource Principal Token request authorization header",
                        AUTHORIZATION,
                        authHeader);
-        HttpHeaders headers = new DefaultHttpHeaders();
+        HttpHeaders headers = new HttpHeaders();
         return headers
                 .set(DATE, date)
                 .set(AUTHORIZATION.toLowerCase(), authHeader);
@@ -226,13 +207,13 @@ class FederationRequestHelper {
                        "Federation request authorization header",
                        AUTHORIZATION,
                        authHeader);
-        HttpHeaders headers = new DefaultHttpHeaders();
+        HttpHeaders headers = new HttpHeaders();
         return headers
                 .set(DATE, date)
                 .set(AUTHORIZATION.toLowerCase(), authHeader)
                 .set(CONTENT_TYPE.toLowerCase(), APP_JSON)
                 .set(CONTENT_SHA, bodySha)
-                .set(CONTENT_LENGTH.toLowerCase(), body.length);
+                .set(CONTENT_LENGTH.toLowerCase(), Integer.toString(body.length));
     }
 
     private static String keyId(String tenantId, X509CertificateKeyPair pair) {

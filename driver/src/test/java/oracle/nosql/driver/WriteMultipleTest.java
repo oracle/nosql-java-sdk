@@ -10,19 +10,21 @@ package oracle.nosql.driver;
 import static oracle.nosql.driver.util.BinaryProtocol.BATCH_OP_NUMBER_LIMIT;
 import static oracle.nosql.driver.util.BinaryProtocol.ROW_SIZE_LIMIT;
 import static oracle.nosql.driver.util.BinaryProtocol.V4;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import oracle.nosql.driver.ops.DeleteRequest;
 import oracle.nosql.driver.ops.GetRequest;
@@ -66,6 +68,7 @@ public class WriteMultipleTest extends ProxyTestBase {
     /* child tables first appeared in KV 21.2 */
     final static int childTablesKVVersion = 21_002_000;
 
+    @BeforeEach
     @Override
     public void beforeTest() throws Exception {
         super.beforeTest();
@@ -76,6 +79,7 @@ public class WriteMultipleTest extends ProxyTestBase {
         }
     }
 
+    @AfterEach
     @Override
     public void afterTest() throws Exception {
         if (kvServerVersion >= childTablesKVVersion) {
@@ -874,42 +878,42 @@ public class WriteMultipleTest extends ProxyTestBase {
                               List<Boolean> rowPresentList,
                               int recordKB) {
 
-        assertTrue("The operation is expected to success but not",
-                   umResult.getSuccess());
+        assertTrue(umResult.getSuccess(),
+                   "The operation is expected to success but not");
 
         List<OperationRequest> ops = umRequest.getOperations();
-        assertTrue("Wrong number of results: expect " +
-                   umRequest.getNumOperations() + ", actual " + umResult.size(),
-                   umResult.size() == umRequest.getNumOperations());
+        assertTrue(umResult.size() == umRequest.getNumOperations(),
+                   "Wrong number of results: expect " +
+                   umRequest.getNumOperations() + ", actual " + umResult.size());
 
         int ind = 0;
 
         for (OperationResult result : umResult.getResults()) {
             boolean shouldSucceed = shouldSucceedList.get(ind);
-            assertTrue("Operation is expected to success but not, opIdx=" + ind,
-                       result.getSuccess() == shouldSucceed);
+            assertTrue(result.getSuccess() == shouldSucceed,
+                       "Operation is expected to success but not, opIdx=" + ind);
 
             OperationRequest op = ops.get(ind);
             WriteRequest request = op.getRequest();
             if (request instanceof PutRequest && shouldSucceed) {
-                assertTrue("Expected to get new version but not",
-                           result.getVersion() != null);
+                assertTrue(result.getVersion() != null,
+                           "Expected to get new version but not");
             } else {
-                assertTrue("Expected to not get new version but get",
-                           result.getVersion() == null);
+                assertTrue(result.getVersion() == null,
+                           "Expected to not get new version but get");
             }
 
             if (rowPresentList != null) {
                 boolean hasReturnRow = rowPresentList.get(ind);;
 
-                assertTrue("The existing value is expected to be " +
-                           (hasReturnRow ? "not null" : "null") + " but not",
-                           (hasReturnRow ? result.getExistingValue() != null :
-                            result.getExistingValue() == null));
-                assertTrue("The existing version is expected to be " +
-                           (hasReturnRow ? "not null" : "null") + " but not",
-                           (hasReturnRow ? result.getExistingVersion() != null :
-                            result.getExistingVersion() == null));
+                assertTrue((hasReturnRow ? result.getExistingValue() != null :
+                            result.getExistingValue() == null),
+                           "The existing value is expected to be " +
+                           (hasReturnRow ? "not null" : "null") + " but not");
+                assertTrue((hasReturnRow ? result.getExistingVersion() != null :
+                            result.getExistingVersion() == null),
+                           "The existing version is expected to be " +
+                           (hasReturnRow ? "not null" : "null") + " but not");
             }
             ind++;
         }
@@ -923,45 +927,45 @@ public class WriteMultipleTest extends ProxyTestBase {
                                      Version expPrevVersion,
                                      MapValue expPrevValue) {
 
-        assertTrue("The operation is expected to abort",
-                   result.getSuccess() == false);
+        assertTrue(result.getSuccess() == false,
+                   "The operation is expected to abort");
 
-        assertTrue("Wronng failed operation index, expect " + failedOpIndex +
-                   "but get " + result.getFailedOperationIndex(),
-                   result.getFailedOperationIndex() == failedOpIndex);
+        assertTrue(result.getFailedOperationIndex() == failedOpIndex,
+                   "Wronng failed operation index, expect " + failedOpIndex +
+                   "but get " + result.getFailedOperationIndex());
 
         Request opReq = request.getRequest(failedOpIndex);
         assertNotNull(opReq);
         OperationResult opRet = result.getFailedOperationResult();
 
-        assertTrue("The failed operation result should not be null",
-                   opRet != null);
+        assertTrue(opRet != null,
+                   "The failed operation result should not be null");
 
-        assertTrue("The version is expected to be null but not",
-                   opRet.getVersion() == null);
+        assertTrue(opRet.getVersion() == null,
+                   "The version is expected to be null but not");
 
         if (expPrevVersion != null) {
             assertNotNull(expPrevValue);
 
-            assertTrue("The existing version should be not null",
-                       opRet.getExistingVersion() != null);
-            assertTrue("The existing version is wrong",
-                       Arrays.equals(expPrevVersion.getBytes(),
-                                     opRet.getExistingVersion().getBytes()));
+            assertTrue(opRet.getExistingVersion() != null,
+                       "The existing version should be not null");
+            assertTrue(Arrays.equals(expPrevVersion.getBytes(),
+                                     opRet.getExistingVersion().getBytes()),
+                       "The existing version is wrong");
         } else {
-            assertTrue("The existing version should be null",
-                       opRet.getExistingVersion() == null);
+            assertTrue(opRet.getExistingVersion() == null,
+                       "The existing version should be null");
         }
 
         if (expPrevValue != null) {
             assertNotNull(expPrevVersion);
-            assertTrue("The existing value should be not null",
-                       opRet.getExistingValue() != null);
-            assertTrue("The existing value is wrong",
-                       expPrevValue.equals(opRet.getExistingValue()));
+            assertTrue(opRet.getExistingValue() != null,
+                       "The existing value should be not null");
+            assertTrue(expPrevValue.equals(opRet.getExistingValue()),
+                       "The existing value is wrong");
         } else {
-            assertTrue("The existing value should be null",
-                       opRet.getExistingValue() == null);
+            assertTrue(opRet.getExistingValue() == null,
+                       "The existing value should be null");
         }
     }
 
@@ -987,20 +991,20 @@ public class WriteMultipleTest extends ProxyTestBase {
         final long DAY_IN_MILLIS = 24 * HOUR_IN_MILLIS;
 
         if (ttl == null || ttl.getValue() == 0) {
-            assertEquals("Expiration time should be " + origExTime + ": " +
-                    actExTime, actExTime, origExTime);
+            assertEquals(origExTime, actExTime,
+                         "Expiration time should be " + origExTime + ": " + actExTime);
         } else {
-            assertTrue("Expiration time should be greater than 0",
-                       actExTime > 0);
+            assertTrue(actExTime > 0,
+                       "Expiration time should be greater than 0");
 
             boolean unitIsHour = ttl.unitIsHours();
             long unitInMs = (unitIsHour ? HOUR_IN_MILLIS : DAY_IN_MILLIS);
             long expExTime = ttl.toExpirationTime(System.currentTimeMillis());
 
-            assertTrue("Actual TTL duration " + actExTime + "ms differs by " +
+            assertTrue(Math.abs(actExTime - expExTime) <= unitInMs,
+                       "Actual TTL duration " + actExTime + "ms differs by " +
                        "more than a " + (unitIsHour ? "hour" : "day")  +
-                       "from expected duration of " + expExTime +"ms: " + ttl,
-                       Math.abs(actExTime - expExTime) <= unitInMs);
+                       "from expected duration of " + expExTime +"ms: " + ttl);
         }
     }
 }

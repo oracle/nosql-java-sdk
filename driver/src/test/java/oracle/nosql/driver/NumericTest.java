@@ -7,10 +7,10 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -30,7 +30,9 @@ import oracle.nosql.driver.values.FieldValue.Type;
 import oracle.nosql.driver.values.JsonOptions;
 import oracle.nosql.driver.values.MapValue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class NumericTest extends ProxyTestBase {
 
@@ -45,6 +47,7 @@ public class NumericTest extends ProxyTestBase {
             "n number, " +
             "primary key(id))";
 
+    @BeforeEach
     @Override
     public void beforeTest() throws Exception {
         super.beforeTest();
@@ -53,6 +56,7 @@ public class NumericTest extends ProxyTestBase {
                        new TableLimits(20000, 20000, 50));
     }
 
+    @AfterEach
     @Override
     public void afterTest() throws Exception {
         dropTable(tableName);
@@ -426,8 +430,8 @@ public class NumericTest extends ProxyTestBase {
         try {
             PutResult putRet = handle.put(putReq);
             if (shouldSucceed) {
-                assertTrue("Put failed",
-                           putRet != null && putRet.getVersion() != null);
+                assertTrue(putRet != null && putRet.getVersion() != null,
+                           "Put failed");
                 MapValue key = new MapValue().put("id", 1);
                 GetRequest getReq = new GetRequest()
                     .setTableName(tableName)
@@ -478,8 +482,8 @@ public class NumericTest extends ProxyTestBase {
     }
 
     private void assertType(FieldValue value, FieldValue.Type type) {
-        assertTrue("Wrong type. expect " + type + " actual " + value.getType(),
-            value.getType() == type);
+        assertTrue(value.getType() == type,
+            "Wrong type. expect " + type + " actual " + value.getType());
     }
 
     private void runPutGetTest(int i, long l, float f, double d, BigDecimal dec,
@@ -512,19 +516,19 @@ public class NumericTest extends ProxyTestBase {
 
         MapValue value = getRet.getValue();
         assertType(value.get("i"), Type.INTEGER);
-        assertTrue("Wrong value of \"i\"", value.getInt("i") == i);
+        assertTrue(value.getInt("i") == i, "Wrong value of \"i\"");
 
         assertType(value.get("l"), Type.LONG);
-        assertTrue("Wrong value of \"l\"", value.getLong("l") == l);
+        assertTrue(value.getLong("l") == l, "Wrong value of \"l\"");
 
         assertType(value.get("f"), Type.DOUBLE);
-        assertTrue("Wrong value of \"f\"", value.getDouble("f") == f);
+        assertTrue(value.getDouble("f") == f, "Wrong value of \"f\"");
 
         assertType(value.get("d"), Type.DOUBLE);
-        assertTrue("Wrong value of \"d\"", value.getDouble("d") == d);
+        assertTrue(value.getDouble("d") == d, "Wrong value of \"d\"");
 
         assertType(value.get("n"), Type.NUMBER);
-        assertTrue("Wrong value of \"n\"",
-            value.getNumber("n").compareTo(dec) == 0);
+        assertTrue(value.getNumber("n").compareTo(dec) == 0,
+            "Wrong value of \"n\"");
     }
 }

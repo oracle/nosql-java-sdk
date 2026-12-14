@@ -21,10 +21,10 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.net.URL;
 import java.util.ArrayList;
@@ -33,8 +33,6 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import oracle.nosql.driver.http.Client;
-import oracle.nosql.driver.http.NoSQLHandleImpl;
 import oracle.nosql.driver.kv.StoreAccessTokenProvider;
 import oracle.nosql.driver.ops.GetTableRequest;
 import oracle.nosql.driver.ops.ListTablesRequest;
@@ -55,15 +53,12 @@ import oracle.nosql.driver.ops.WriteMultipleResult;
 import oracle.nosql.driver.values.ArrayValue;
 import oracle.nosql.driver.values.MapValue;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Rule;
-import org.junit.rules.TestRule;
-import org.junit.rules.TestWatcher;
-import org.junit.runner.Description;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.BeforeEachCallback;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
-import io.netty.util.ResourceLeakDetector;
 
 public class ProxyTestBase {
     protected static String VERBOSE = "test.verbose";
@@ -82,7 +77,6 @@ public class ProxyTestBase {
     protected static int DEFAULT_DML_TIMEOUT = 5000;
     protected static String TEST_TABLE_NAME = "drivertest";
     protected static int INACTIVITY_PERIOD_SECS = 2;
-    protected static String NETTY_LEAK_PROP="test.detectleaks";
 
     protected static String PROXY_VERSION_PROP = "test.proxy.version";
     protected static String KVCLIENT_VERSION_PROP = "test.kv.client.version";
@@ -114,7 +108,6 @@ public class ProxyTestBase {
     /* trace tests by printing start for each case */
     protected static boolean trace;
     /* optionally wait for the connection pool to drain */
-    protected static boolean waitForPool = false;
 
     /* this enables skipping a few tests in jenkins runs */
     protected static boolean inJenkins = false;
@@ -129,16 +122,11 @@ public class ProxyTestBase {
     /* serial version used at the proxy server */
     protected int proxySerialVersion;
 
-    @Rule
-    public final TestRule watchman = new TestWatcher() {
-
-        @Override
-        protected void starting(Description description) {
-            if (trace) {
-                System.out.println(java.time.Instant.now() +
-                                   " Starting test: " +
-                                   description.getMethodName());
-            }
+    @RegisterExtension
+    final BeforeEachCallback traceTestStart = context -> {
+        if (trace) {
+            System.out.println(java.time.Instant.now() + " Starting test: " +
+                               context.getRequiredTestMethod().getName());
         }
     };
 
@@ -146,7 +134,7 @@ public class ProxyTestBase {
      * Acquire system properties and ensure required properties are
      * present.
      */
-    @BeforeClass
+    @BeforeAll
     public static void staticSetup() {
         endpoint = System.getProperty(ENDPOINT);
         serverType = System.getProperty(SERVER_TYPE);
@@ -158,9 +146,6 @@ public class ProxyTestBase {
         verbose = Boolean.getBoolean(VERBOSE);
         local = Boolean.getBoolean(LOCAL);
         trace = Boolean.getBoolean(TRACE);
-        if (Boolean.getBoolean(NETTY_LEAK_PROP)) {
-            ResourceLeakDetector.setLevel(ResourceLeakDetector.Level.PARANOID);
-        }
 
         /* check environment for jenkins test runs */
         String jUrl = System.getenv("JENKINS_URL");
@@ -275,7 +260,7 @@ public class ProxyTestBase {
     /**
      * acquire a handle to the service and clean up tables
      */
-    @Before
+    @BeforeEach
     public void beforeTest() throws Exception {
         /*
          * Configure and get the handle
@@ -295,28 +280,11 @@ public class ProxyTestBase {
     /**
      * clean up tables and close handle
      */
-    @After
+    @AfterEach
     public void afterTest() throws Exception {
 
         if (handle != null) {
             dropAllTables(handle, true);
-            if (waitForPool) {
-                /*
-                 * wait for connection pool to drain. In general this isn't
-                 * needed but can be used to sanity check the ConnectionPool
-                 * code that removes idle connections. By default they
-                 * are configured to be removed after 2 seconds
-                 */
-                Client client = ((NoSQLHandleImpl)handle).getClient();
-                while (client.getTotalChannelCount() > 0) {
-                    /*
-                    System.out.println("Pool: free, total: " +
-                                       client.getFreeChannelCount() + ", " +
-                                       client.getTotalChannelCount());
-                    */
-                    try { Thread.sleep(1000); } catch (Exception e) {}
-                }
-            }
             handle.close();
         }
     }
@@ -720,9 +688,9 @@ public class ProxyTestBase {
         if (checkKVVersion(major, minor, patch)) {
             return;
         }
-        assumeTrue("Skipping " + test + " if run against KV prior to " +
+        assumeTrue(false, "Skipping " + test + " if run against KV prior to " +
                    (major + "." + minor + "." + patch) + ": " +
-                   stringVersion(getMinimumKVVersion()), false);
+                   stringVersion(getMinimumKVVersion()));
     }
 
     /*

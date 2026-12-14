@@ -7,12 +7,12 @@
 
 package oracle.nosql.driver.iam;
 
-import static oracle.nosql.driver.iam.Utils.logTrace;
-import static oracle.nosql.driver.iam.Utils.parseResourcePrincipalTokenResponse;
+import static oracle.nosql.driver.iam.SecurityTokenSupplier.SecurityToken;
 import static oracle.nosql.driver.iam.Utils.base64EncodeNoChunking;
 import static oracle.nosql.driver.iam.Utils.isBlank;
+import static oracle.nosql.driver.iam.Utils.logTrace;
+import static oracle.nosql.driver.iam.Utils.parseResourcePrincipalTokenResponse;
 import static oracle.nosql.driver.util.HttpRequestUtil.HttpResponse;
-import static oracle.nosql.driver.iam.SecurityTokenSupplier.SecurityToken;
 
 import java.net.URI;
 import java.security.KeyPair;
@@ -20,7 +20,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.util.Map;
 import java.util.logging.Logger;
 
-import io.netty.handler.codec.http.HttpHeaders;
+import oracle.nosql.driver.HttpHeaders;
 
 /**
  * This class gets a security token from the auth service by fetching the RPST1 and then passing
@@ -156,8 +156,7 @@ class ResourcePrincipalV3TokenSupplier extends AbstractTokenSupplier {
         resourcePrincipalTokenClient.shutdown();
 
         resourcePrincipalTokenURI = URI.create(opcParentUrlHeader);
-        resourcePrincipalTokenClient = buildHttpClient(resourcePrincipalTokenURI,
-                        "resourcePrincipalTokenClient", logger);
+        resourcePrincipalTokenClient = buildHttpClient(resourcePrincipalTokenURI);
 
         // recurse with the new value of the rpt url
         return getSecurityTokenFromServerInner(

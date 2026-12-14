@@ -7,7 +7,6 @@
 
 package oracle.nosql.driver.values;
 
-import com.fasterxml.jackson.core.io.CharTypes;
 
 /**
  * JsonPrettySerializer is a FieldValueEventHandler instance that creates a
@@ -120,7 +119,7 @@ public class JsonPrettySerializer extends JsonSerializer {
     @Override
     public boolean startMapField(String key) {
         sb.append(CR).append(indent).append(QUOTE);
-        CharTypes.appendQuoted(sb, key);
+        JsonUtils.appendQuoted(sb, key);
         sb.append(QUOTE).append(KEY_SEP);
         return false;
     }

@@ -14,21 +14,24 @@ import static oracle.nosql.driver.util.HttpConstants.CONTENT_TYPE;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.InputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.StringWriter;
+import java.io.InputStream;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.GeneralSecurityException;
 import java.security.KeyPair;
+import java.security.KeyStore;
+import java.security.cert.CertificateFactory;
 import java.security.interfaces.RSAPublicKey;
 import java.util.Base64;
 import java.util.Map;
 import java.util.logging.Logger;
+import javax.net.ssl.TrustManagerFactory;
 
-import javax.net.ssl.SSLException;
 
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.Region;
@@ -36,15 +39,12 @@ import oracle.nosql.driver.SecurityInfoNotReadyException;
 import oracle.nosql.driver.httpclient.HttpClient;
 import oracle.nosql.driver.iam.SessionKeyPairSupplier.DefaultSessionKeySupplier;
 import oracle.nosql.driver.util.HttpRequestUtil;
-import oracle.nosql.driver.util.NettySslContextUtil;
 import oracle.nosql.driver.util.LogUtil;
 import oracle.nosql.driver.values.FieldValue;
 import oracle.nosql.driver.values.MapValue;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import io.netty.handler.codec.http.DefaultHttpHeaders;
-import io.netty.handler.codec.http.HttpHeaders;
-import io.netty.handler.ssl.SslContext;
+import oracle.nosql.driver.HttpHeaders;
+import javax.net.ssl.SSLContext;
 
 /**
  * @hidden
@@ -167,20 +167,28 @@ class OkeWorkloadIdentityProvider
         }
 
         /* OKE HttpClient uses a dedicated CA certificate. */
-        final SslContext sslCtx;
+        final SSLContext sslCtx;
         try {
-            sslCtx = NettySslContextUtil.newClientContextBuilder()
-                .trustManager(kubernetesCaCertFile)
-                .build();
-        } catch (SSLException se) {
+            var certificates = CertificateFactory.getInstance("X.509");
+            var trust = KeyStore.getInstance(KeyStore.getDefaultType());
+            trust.load(null, null);
+            try (var input = new FileInputStream(kubernetesCaCertFile)) {
+                for (var certificate : certificates.generateCertificates(input)) {
+                    trust.setCertificateEntry("ca-" + trust.size(), certificate);
+                }
+            }
+            var managers = TrustManagerFactory.getInstance(
+                TrustManagerFactory.getDefaultAlgorithm());
+            managers.init(trust);
+            sslCtx = SSLContext.getInstance("TLS");
+            sslCtx.init(null, managers.getTrustManagers(), null);
+        } catch (GeneralSecurityException | IOException se) {
             throw new IllegalArgumentException(
                 "Error building SSL context from " +
                 "Kubernetes service account ca cert ", se);
         }
-        this.okeTokenClient = HttpClient.createMinimalClient(
-            tokenURL.getHost(), tokenURL.getPort(),
-            sslCtx, config.getSSLHandshakeTimeout(),
-            "OkeWorkloadIdentityResourcePrincipalsTokenClient", logger);
+        this.okeTokenClient = new HttpClient(null, sslCtx,
+                                             config.getSSLHandshakeTimeout());
     }
 
     @Override
@@ -297,25 +305,13 @@ class OkeWorkloadIdentityProvider
     }
 
     private static String getRequestBody(RSAPublicKey publicKey) {
-        try {
-            final String podKey = new String(Base64.getEncoder().encode(
-                publicKey.getEncoded()), StandardCharsets.UTF_8);
-            final StringWriter sw = new StringWriter();
-            try (JsonGenerator gen = Utils.createGenerator(sw)) {
-                gen.writeStartObject();
-                gen.writeStringField("podKey", podKey);
-                gen.writeEndObject();
-            }
-
-            return sw.toString();
-        } catch (IOException ioe) {
-            throw new IllegalStateException(
-                "Error getting federation request body", ioe);
-        }
+        return new oracle.nosql.driver.values.MapValue()
+            .put("podKey", Base64.getEncoder().encodeToString(publicKey.getEncoded()))
+            .toJson();
     }
 
     private static HttpHeaders headers(String token, String opcRequestId) {
-        final HttpHeaders headers = new DefaultHttpHeaders();
+        final HttpHeaders headers = new HttpHeaders();
         return headers
             .set(CONTENT_TYPE, APPLICATION_JSON)
             .set(OPC_REQUEST_ID_HEADER, opcRequestId)

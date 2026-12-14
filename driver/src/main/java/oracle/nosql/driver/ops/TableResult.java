@@ -687,8 +687,8 @@ public class TableResult extends Result {
                 }
                 res = handle.getTable(getTable);
             } catch (InterruptedException ie) {
-                throw new NoSQLException("waitForState interrupted: " +
-                                         ie.getMessage());
+                Thread.currentThread().interrupt();
+                throw new NoSQLException("waitForState interrupted", ie);
             }
         } while (!res.getTableState().equals(state));
 
@@ -778,8 +778,8 @@ public class TableResult extends Result {
                 isLocalReplicaInitialized = res.isLocalReplicaInitialized();
                 replicas = res.getReplicas();
             } catch (InterruptedException ie) {
-                throw new NoSQLException("waitForCompletion interrupted: " +
-                                         ie.getMessage());
+                Thread.currentThread().interrupt();
+                throw new NoSQLException("waitForCompletion interrupted", ie);
             }
         }
     }

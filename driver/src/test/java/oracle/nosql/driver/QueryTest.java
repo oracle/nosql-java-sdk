@@ -7,13 +7,13 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -47,7 +47,9 @@ import oracle.nosql.driver.values.MapValue;
 import oracle.nosql.driver.values.NullValue;
 import oracle.nosql.driver.values.StringValue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Test queries
@@ -116,6 +118,7 @@ public class QueryTest extends ProxyTestBase {
     final static String createIdxNameSid1Sid2DDL =
         "CREATE INDEX IF NOT EXISTS idxNameSid1Sid2 ON test(name, sid1, sid2)";
 
+    @BeforeEach
     @Override
     public void beforeTest() throws Exception {
         super.beforeTest();
@@ -126,6 +129,7 @@ public class QueryTest extends ProxyTestBase {
         tableOperation(handle, createIdxNameDDL, null);
     }
 
+    @AfterEach
     @Override
     public void afterTest() throws Exception {
         QueryRequest qreq = newQueryRequest();
@@ -1140,11 +1144,13 @@ public class QueryTest extends ProxyTestBase {
         verbose("Finished: total=" + total + ", pass=" + passed +
                 ", timeouts=" + timeouts + ", exceptions=" + exceptions +
                 ", nullResults=" + nullResults);
-        assertEquals("Unexpected number of exceptions. Expected zero, got " +
-                exceptions, 0, exceptions);
-        assertEquals("Unexpected number of null results. Expected zero, got " +
-                nullResults, 0, nullResults);
-        assertTrue("Expected last request to pass, but it failed", lastPassed);
+        assertEquals(0, exceptions,
+                     "Unexpected number of exceptions. Expected zero, got " +
+                     exceptions);
+        assertEquals(0, nullResults,
+                     "Unexpected number of null results. Expected zero, got " +
+                     nullResults);
+        assertTrue(lastPassed, "Expected last request to pass, but it failed");
     }
 
     /**
@@ -2264,9 +2270,9 @@ public class QueryTest extends ProxyTestBase {
                 int cnt = results.size();
                 if (numLimit > 0) {
                     assertTrue(
+                        cnt <= numLimit,
                         "Unexpected number of rows returned, expect <= " +
-                            numLimit + ", but get " + cnt + " rows",
-                        cnt <= numLimit);
+                            numLimit + ", but get " + cnt + " rows");
                 }
 
                 int rkb = queryRes.getReadKB();
@@ -2299,8 +2305,9 @@ public class QueryTest extends ProxyTestBase {
                     " Total WriteKB = " + writeKB);
             }
 
-            assertEquals("Wrong number of rows returned, expect " + expNumRows +
-                ", but get " + numRows, expNumRows, numRows);
+            assertEquals(expNumRows, numRows,
+                         "Wrong number of rows returned, expect " + expNumRows +
+                         ", but get " + numRows);
         }
     }
 
@@ -2354,8 +2361,9 @@ public class QueryTest extends ProxyTestBase {
             }
             while (!queryReq.isDone());
 
-            assertEquals("Wrong number of rows returned, expect " + expNumRows +
-                    ", but get " + numRows, numRows, expNumRows);
+            assertEquals(expNumRows, numRows,
+                         "Wrong number of rows returned, expect " + expNumRows +
+                         ", but get " + numRows);
         }
     }
 
@@ -2391,7 +2399,7 @@ public class QueryTest extends ProxyTestBase {
                 value.put("array", arrays[j % 4]);
                 value.put("longString", genString(slen));
                 PutResult res = handle.put(putRequest);
-                assertNotNull("Put failed", res.getVersion());
+                assertNotNull(res.getVersion(), "Put failed");
             }
         }
     }
@@ -2404,7 +2412,7 @@ public class QueryTest extends ProxyTestBase {
                 .setValue(value)
                 .setTableName(tabName);
             PutResult res = handle.put(putRequest);
-            assertNotNull("Put failed", res.getVersion());
+            assertNotNull(res.getVersion(), "Put failed");
         }
     }
 

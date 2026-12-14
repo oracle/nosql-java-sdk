@@ -81,7 +81,10 @@ public class DefaultRetryHandler implements RetryHandler {
         }
         try {
             Thread.sleep(delayMs);
-        } catch (InterruptedException ie) {}
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new NoSQLException("Request interrupted", ie);
+        }
         request.addRetryDelayMs(delayMs);
     }
 

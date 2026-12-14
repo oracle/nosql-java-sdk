@@ -9,15 +9,14 @@ package oracle.nosql.driver.iam;
 
 import static oracle.nosql.driver.util.CheckNull.requireNonNullIAE;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.StringWriter;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
-import java.io.BufferedInputStream;
-import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.MessageDigest;
@@ -30,18 +29,17 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.RSAPublicKeySpec;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Base64.Decoder;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
-import java.util.UUID;
-
 import javax.naming.NamingEnumeration;
 import javax.naming.NamingException;
 import javax.naming.directory.Attribute;
@@ -49,21 +47,18 @@ import javax.naming.ldap.LdapName;
 import javax.naming.ldap.Rdn;
 import javax.security.auth.x500.X500Principal;
 
-import oracle.nosql.driver.iam.pki.Pem;
 import oracle.nosql.driver.Region;
 import oracle.nosql.driver.iam.CertificateSupplier.X509CertificateKeyPair;
+import oracle.nosql.driver.iam.pki.Pem;
 import oracle.nosql.driver.util.LogUtil;
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
+import oracle.nosql.driver.util.json.JsonParser.Token;
+import oracle.nosql.driver.util.json.JsonParser;
 
 /**
  * @hidden
  * Internal use only
  */
 class Utils {
-    private static final JsonFactory factory = new JsonFactory();
     /* Signing algorithm only rsa-sha256 is allowed */
     static final String RSA = "rsa-sha256";
     static final String RSA_JVM_NAME = "SHA256withRSA";
@@ -447,24 +442,18 @@ class Utils {
     static JsonParser createParser(String json)
         throws IOException {
 
-        return factory.createParser(json);
-    }
-
-    static JsonGenerator createGenerator(StringWriter sw)
-        throws IOException {
-
-        return factory.createGenerator(sw);
+        return new JsonParser(json, null);
     }
 
     static String findField(String json, JsonParser parser, String... name)
         throws IOException {
 
         List<String> fieldsList = Arrays.asList(name);
-        JsonToken token;
+        Token token;
         while ((token = parser.nextToken()) != null) {
-            if (token == JsonToken.START_OBJECT ||
-                token == JsonToken.END_OBJECT ||
-                token == JsonToken.VALUE_STRING) {
+            if (token == Token.START_OBJECT ||
+                token == Token.END_OBJECT ||
+                token == Token.VALUE_STRING) {
                 continue;
             }
 
@@ -473,15 +462,15 @@ class Utils {
                 throw new IllegalStateException(
                     "Null token or field name found in JSON " + json);
             }
-            if (token == JsonToken.FIELD_NAME) {
+            if (token == Token.FIELD_NAME) {
                 if (fieldsList.stream().anyMatch(
                     str -> str.trim().equals(fieldName))) {
                     return fieldName;
                 }
                 token = parser.nextToken();
-                if (token == JsonToken.START_ARRAY) {
+                if (token == Token.START_ARRAY) {
                     while (true) {
-                        if (parser.nextToken() == JsonToken.END_ARRAY) {
+                        if (parser.nextToken() == Token.END_ARRAY) {
                             break;
                         }
                     }
@@ -637,26 +626,9 @@ class Utils {
     }
 
     static String convertMapToJson(Map<String, String> map) {
-        StringWriter writer = new StringWriter();
-
-        try {
-            JsonFactory factory = new JsonFactory();
-            JsonGenerator generator = factory.createGenerator(writer);
-
-            generator.writeStartObject();
-
-            for (Map.Entry<String, String> entry : map.entrySet()) {
-                generator.writeStringField(entry.getKey(), entry.getValue());
-            }
-
-            generator.writeEndObject();
-            generator.close();
-
-            return writer.toString();
-        } catch (IOException ioe) {
-            throw new IllegalStateException(
-                    "Error converting Map to JSON "+ ioe.getMessage());
-        }
+        var object = new oracle.nosql.driver.values.MapValue(true, map.size());
+        map.forEach(object::put);
+        return object.toJson();
     }
 
     private static String[] splitJWT(String jwt) {

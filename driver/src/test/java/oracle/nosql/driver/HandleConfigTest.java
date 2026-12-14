@@ -7,18 +7,18 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.net.URL;
 
 import oracle.nosql.driver.ops.GetRequest;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Basic handle configuration sanity checks
@@ -119,12 +119,12 @@ public class HandleConfigTest {
     @Test
     public void testSdkVersion() {
         final String version = NoSQLHandleConfig.getLibraryVersion();
-        assertNotNull("SDK version should be non-null", version);
+        assertNotNull(version, "SDK version should be non-null");
         /* check that version string has three dot-separated parts */
         String[] arr = version.split("\\.", -1);
-        assertTrue("SDK version \"" + version +
-                   "\" should have at least three dot-separated parts",
-                   arr.length > 2);
+        assertTrue(arr.length > 2,
+                   "SDK version \"" + version +
+                   "\" should have at least three dot-separated parts");
     }
 
     @Test

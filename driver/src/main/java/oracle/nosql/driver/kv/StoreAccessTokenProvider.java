@@ -17,22 +17,19 @@ import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
+import javax.net.ssl.SSLContext;
 
 import oracle.nosql.driver.AuthorizationProvider;
+import oracle.nosql.driver.HttpHeaders;
 import oracle.nosql.driver.InvalidAuthorizationException;
 import oracle.nosql.driver.NoSQLException;
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.httpclient.HttpClient;
 import oracle.nosql.driver.ops.Request;
-import oracle.nosql.driver.util.HttpRequestUtil;
 import oracle.nosql.driver.util.HttpRequestUtil.HttpResponse;
+import oracle.nosql.driver.util.HttpRequestUtil;
 import oracle.nosql.driver.values.JsonUtils;
 import oracle.nosql.driver.values.MapValue;
-
-import io.netty.handler.codec.http.DefaultHttpHeaders;
-import io.netty.handler.codec.http.HttpHeaders;
-import io.netty.handler.codec.http.HttpResponseStatus;
-import io.netty.handler.ssl.SslContext;
 
 /**
  * On-premises only.
@@ -131,16 +128,6 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
     private final char[] password;
 
     /*
-     * Host name of the proxy machine which host the login service
-     */
-    private String loginHost;
-
-    /*
-     * Port number of the proxy machine which host the login service
-     */
-    private int loginPort;
-
-    /*
      * Endpoint to reach the authenticating entity (Proxy)
      */
     private String endpoint;
@@ -156,9 +143,10 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
     private boolean isClosed = false;
 
     /*
-     *  SslContext used by http client
+     *  SSLContext used by http client
      */
-    private SslContext sslContext;
+    private SSLContext sslContext;
+    private NoSQLHandleConfig handleConfig;
 
     /*
      * SSL handshake timeout in milliseconds;
@@ -178,9 +166,7 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
         isSecure = false;
         userName = null;
         password = null;
-        loginHost = null;
         endpoint = null;
-        loginPort = 0;
     }
 
     /**
@@ -269,7 +255,7 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
             /*
              * login fail
              */
-            if (response.getStatusCode() != HttpResponseStatus.OK.code()) {
+            if (response.getStatusCode() != 200) {
                 throw new InvalidAuthorizationException(
                     "Fail to login to service (status " +
                     response.getStatusCode() + ")");
@@ -356,7 +342,7 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
         try {
             final HttpResponse response =
                 sendRequest(authString.get(), LOGOUT_SERVICE, 0);
-            if (response.getStatusCode() != HttpResponseStatus.OK.code()) {
+            if (response.getStatusCode() != 200) {
                 if (logger != null) {
                     logger.info("Failed to logout user " + userName +
                                 " (status " + response.getStatusCode() + ")");
@@ -423,9 +409,17 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
             throw new IllegalArgumentException(
                 "StoreAccessTokenProvider requires use of https");
         }
-        this.loginHost = url.getHost();
-        this.loginPort = url.getPort();
         return this;
+    }
+
+    /** Configures a handle-managed login endpoint and its TLS settings.
+     * @hidden
+     */
+    public void prepare(NoSQLHandleConfig config) {
+        setEndpoint(config.getServiceURL().toString().replaceFirst("/$", ""));
+        setSslContext(config.getSslContext());
+        setSslHandshakeTimeout(config.getSSLHandshakeTimeout());
+        handleConfig = config;
     }
 
     /**
@@ -433,7 +427,7 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
      * @param sslCtx the context
      * @return this
      */
-    public StoreAccessTokenProvider setSslContext(SslContext sslCtx) {
+    public StoreAccessTokenProvider setSslContext(SSLContext sslCtx) {
         this.sslContext = sslCtx;
         return this;
     }
@@ -526,21 +520,18 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
                                      int timeoutMs) throws Exception {
         HttpClient client = null;
         try {
-            final HttpHeaders headers = new DefaultHttpHeaders();
+            final HttpHeaders headers = new HttpHeaders();
             headers.set(AUTHORIZATION, authHeader);
-            client = HttpClient.createMinimalClient
-                (loginHost,
-                 loginPort,
-                 (isSecure && !disableSSLHook) ? sslContext : null,
-                 sslHandshakeTimeoutMs,
-                 serviceName,
-                 logger);
+            client = new HttpClient(handleConfig, disableSSLHook ? null : sslContext,
+                                    sslHandshakeTimeoutMs);
             if (timeoutMs == 0) {
                 timeoutMs = HTTP_TIMEOUT_MS;
             }
             return HttpRequestUtil.doGetRequest(
                 client,
-                NoSQLHandleConfig.createURL(endpoint, basePath + serviceName)
+                NoSQLHandleConfig.createURL(disableSSLHook ?
+                    endpoint.replaceFirst("(?i)^https:", "http:") : endpoint,
+                    basePath + serviceName)
                 .toString(),
                 headers, timeoutMs, logger);
         } finally {
@@ -592,7 +583,7 @@ public class StoreAccessTokenProvider implements AuthorizationProvider {
                                                     RENEW_SERVICE,
                                                     0);
                 final String token = parseJsonResult(response.getOutput());
-                if (response.getStatusCode() != HttpResponseStatus.OK.code()) {
+                if (response.getStatusCode() != 200) {
                     throw new InvalidAuthorizationException(token);
                 }
                 if (isClosed) {

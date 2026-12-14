@@ -34,8 +34,7 @@ import oracle.nosql.driver.values.MapValue;
  * {@link #setMatchVersion} to specify the version to match</li>
  * </ul>
  * <p>
- * After a transport failure, the driver can retry a conditional put.
- * To allow retries for an unconditional put, call
+ * To allow retries after a transport failure, call
  * {@link #setIsIdempotent(boolean) setIsIdempotent(true)}. If the first
  * write committed before its response was lost, a retry of an unconditional
  * put or a put with {@link Option#IfPresent} can update the row again.

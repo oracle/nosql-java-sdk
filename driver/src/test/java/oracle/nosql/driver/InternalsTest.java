@@ -7,15 +7,15 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import oracle.nosql.driver.ops.ListTablesRequest;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class InternalsTest extends ProxyTestBase {
 
@@ -24,7 +24,7 @@ public class InternalsTest extends ProxyTestBase {
         config.setNumThreads(8);
     }
 
-    @Before
+    @BeforeEach
     @Override
     /*
      * Override the default beforeTest() so we do not make

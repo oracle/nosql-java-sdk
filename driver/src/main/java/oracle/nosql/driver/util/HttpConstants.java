@@ -14,6 +14,12 @@ import oracle.nosql.driver.NoSQLHandleConfig;
  */
 public class HttpConstants {
 
+    public static String hostHeader(java.net.URL url) {
+        int port = url.getPort();
+        return port < 0 || port == url.getDefaultPort() ? url.getHost() :
+            url.getHost() + ":" + port;
+    }
+
     /**
      * The http header that identifies the client scoped unique request id
      * associated with each request. The request header is returned by the

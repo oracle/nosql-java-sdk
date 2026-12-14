@@ -13,9 +13,9 @@ import java.io.IOException;
 import java.io.Reader;
 import java.util.Iterator;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.core.io.JsonEOFException;
+import oracle.nosql.driver.util.json.JsonParser;
+import oracle.nosql.driver.util.json.JsonParser.Token;
+import java.io.EOFException;
 
 import oracle.nosql.driver.JsonParseException;
 
@@ -153,7 +153,7 @@ public class JsonReader implements Iterable<MapValue>, AutoCloseable {
         }
 
         public long getLocationOffset() {
-            return parser.currentLocation().getByteOffset();
+            return parser.currentLocation().byteOffset();
         }
 
         @Override
@@ -161,23 +161,25 @@ public class JsonReader implements Iterable<MapValue>, AutoCloseable {
             if (closed) {
                 return false;
             }
-            if (parser.currentToken() == JsonToken.START_OBJECT) {
+            if (parser.currentToken() == Token.START_OBJECT) {
                 return true;
             }
             while(true) {
                 try {
-                    JsonToken token = parser.nextToken();
+                    Token token = parser.nextToken();
 
                     if (token == null) {
                         return false;
                     }
-                    if (token == JsonToken.START_OBJECT) {
+                    if (token == Token.START_OBJECT) {
                         return true;
                     }
-                } catch (JsonEOFException eof) {
+                } catch (EOFException eof) {
                     return false;
-                } catch (IOException ignored) {
-                    /* Ignore parsing error, find next START_OBJECT */
+                } catch (JsonParser.SyntaxException ignored) {
+                    /* Skip unexpected characters between records. */
+                } catch (IOException e) {
+                    throw new JsonParseException(e.getMessage(), parser.currentLocation());
                 }
             }
         }

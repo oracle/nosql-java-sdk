@@ -8,8 +8,8 @@
 package oracle.nosql.driver.http;
 
 import static oracle.nosql.driver.util.HttpConstants.SERVER_WARNING;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.URL;
 import java.util.ArrayList;
@@ -18,18 +18,16 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import javax.net.ssl.SSLContext;
 
-import org.junit.Test;
-
-import io.netty.buffer.Unpooled;
-import io.netty.handler.codec.http.DefaultHttpHeaders;
-import io.netty.handler.codec.http.HttpResponseStatus;
-import io.netty.handler.ssl.SslContext;
 import oracle.nosql.driver.AuthorizationProvider;
+import oracle.nosql.driver.HttpHeaders;
 import oracle.nosql.driver.NoSQLException;
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.httpclient.HttpClient;
 import oracle.nosql.driver.ops.Request;
+
+import org.junit.jupiter.api.Test;
 
 public class ClientWarningTest {
 
@@ -43,7 +41,7 @@ public class ClientWarningTest {
 
         Client client = new TestClient(logger, config());
         try {
-            DefaultHttpHeaders headers = new DefaultHttpHeaders();
+            HttpHeaders headers = new HttpHeaders();
             headers.add(SERVER_WARNING, "Upgrade the SDK");
             processResponse(client, headers);
             processResponse(client, headers);
@@ -60,11 +58,11 @@ public class ClientWarningTest {
         }
     }
 
-    private void processResponse(Client client, DefaultHttpHeaders headers) {
+    private void processResponse(Client client, HttpHeaders headers) {
         assertThrows(NoSQLException.class,
                      () -> client.processResponse(
-                         HttpResponseStatus.INTERNAL_SERVER_ERROR,
-                         headers, Unpooled.EMPTY_BUFFER, null,
+                         500,
+                         headers, new byte[0], null,
                          (short) 0, (short) 0));
     }
 
@@ -92,11 +90,9 @@ public class ClientWarningTest {
         @Override
         public HttpClient createHttpClient(URL url,
                                            NoSQLHandleConfig config,
-                                           SslContext sslCtx,
+                                           SSLContext sslCtx,
                                            Logger logger) {
-            return new HttpClient(url.getHost(), url.getPort(), 1,
-                                  -1, 0, 0, 0, null, 0,
-                                  "ClientWarningTest", logger);
+            return new HttpClient(null, null, 0);
         }
     }
 

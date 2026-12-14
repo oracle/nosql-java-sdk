@@ -11,10 +11,10 @@ import static oracle.nosql.driver.util.TimestampUtil.createTimestamp;
 import static oracle.nosql.driver.util.TimestampUtil.getNanoSeconds;
 import static oracle.nosql.driver.util.TimestampUtil.getSeconds;
 import static oracle.nosql.driver.util.TimestampUtil.parseString;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.sql.Timestamp;
 
@@ -27,7 +27,8 @@ import oracle.nosql.driver.ops.PutResult;
 import oracle.nosql.driver.ops.TableLimits;
 import oracle.nosql.driver.values.MapValue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Test put/get/delete on a table that contains Timestamp field.
@@ -53,6 +54,7 @@ public class TimestampTest extends ProxyTestBase {
     private final Timestamp max = parseString("9999-12-31T23:59:59.999999999");
     private final Timestamp min = parseString("-6383-01-01");
 
+    @BeforeEach
     @Override
     public void beforeTest() throws Exception {
         super.beforeTest();
@@ -124,7 +126,7 @@ public class TimestampTest extends ProxyTestBase {
         try {
             PutResult putRes = handle.put(putRequest);
             if (putShouldSucceed) {
-                assertNotNull("Put failed", putRes.getVersion());
+                assertNotNull(putRes.getVersion(), "Put failed");
                 assertWriteKB(putRes);
             } else {
                 fail("Put should fail but not");
@@ -145,45 +147,45 @@ public class TimestampTest extends ProxyTestBase {
             .setTableName(tableName);
         GetResult getRes = handle.get(getRequest);
         value = getRes.getValue();
-        assertNotNull("Get failed", value);
+        assertNotNull(value, "Get failed");
         assertReadKB(getRes);
 
         Timestamp val = value.get("ts0").getTimestamp();
-        assertEquals("Wrong value of ts0", 0, val.compareTo(roundUp(ts, 0)));
+        assertEquals(0, val.compareTo(roundUp(ts, 0)), "Wrong value of ts0");
 
         val = value.get("ts1").getTimestamp();
-        assertEquals("Wrong value of ts1", 0, val.compareTo(roundUp(ts, 1)));
+        assertEquals(0, val.compareTo(roundUp(ts, 1)), "Wrong value of ts1");
 
         val = value.get("ts2").getTimestamp();
-        assertEquals("Wrong value of ts2", 0, val.compareTo(roundUp(ts, 2)));
+        assertEquals(0, val.compareTo(roundUp(ts, 2)), "Wrong value of ts2");
 
         val = value.get("ts3").getTimestamp();
-        assertEquals("Wrong value of ts3", 0, val.compareTo(roundUp(ts, 3)));
+        assertEquals(0, val.compareTo(roundUp(ts, 3)), "Wrong value of ts3");
 
         val = value.get("ts4").getTimestamp();
-        assertEquals("Wrong value of ts4", 0, val.compareTo(roundUp(ts, 4)));
+        assertEquals(0, val.compareTo(roundUp(ts, 4)), "Wrong value of ts4");
 
         val = value.get("ts5").getTimestamp();
-        assertEquals("Wrong value of ts5", 0, val.compareTo(roundUp(ts, 5)));
+        assertEquals(0, val.compareTo(roundUp(ts, 5)), "Wrong value of ts5");
 
         val = value.get("ts6").getTimestamp();
-        assertEquals("Wrong value of ts6", 0, val.compareTo(roundUp(ts, 6)));
+        assertEquals(0, val.compareTo(roundUp(ts, 6)), "Wrong value of ts6");
 
         val = value.get("ts7").getTimestamp();
-        assertEquals("Wrong value of ts7", 0, val.compareTo(roundUp(ts, 7)));
+        assertEquals(0, val.compareTo(roundUp(ts, 7)), "Wrong value of ts7");
 
         val = value.get("ts8").getTimestamp();
-        assertEquals("Wrong value of ts8", 0, val.compareTo(roundUp(ts, 8)));
+        assertEquals(0, val.compareTo(roundUp(ts, 8)), "Wrong value of ts8");
 
         val = value.get("ts9").getTimestamp();
-        assertEquals("Wrong value of ts9", 0, val.compareTo(roundUp(ts, 9)));
+        assertEquals(0, val.compareTo(roundUp(ts, 9)), "Wrong value of ts9");
 
         /* Delete the row */
         DeleteRequest delRequest = new DeleteRequest()
             .setKey(key)
             .setTableName(tableName);
         DeleteResult delRes = handle.delete(delRequest);
-        assertTrue("Delete failed", delRes.getSuccess());
+        assertTrue(delRes.getSuccess(), "Delete failed");
     }
 
     /**

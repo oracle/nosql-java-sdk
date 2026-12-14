@@ -7,10 +7,10 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import oracle.nosql.driver.values.JsonOptions;
 import oracle.nosql.driver.values.JsonReader;
@@ -95,6 +95,27 @@ public class JsonTest extends DriverTestBase {
     }
 
 
+    @Test
+    public void testEncodedStreamsAndOffsets() {
+        String first = "{\"text\":\"🍊\"}";
+        String second = "{\"text\":\"𐀀\"}";
+        for (var charset : new java.nio.charset.Charset[] {
+                java.nio.charset.StandardCharsets.UTF_8,
+                java.nio.charset.StandardCharsets.UTF_16LE,
+                java.nio.charset.StandardCharsets.UTF_16BE,
+                java.nio.charset.StandardCharsets.UTF_32LE,
+                java.nio.charset.StandardCharsets.UTF_32BE }) {
+            byte[] bytes = (first + second).getBytes(charset);
+            try (var reader = new JsonReader(new java.io.ByteArrayInputStream(bytes), null)) {
+                var rows = reader.iterator();
+                assertEquals("🍊", rows.next().getString("text"));
+                assertEquals(first.getBytes(charset).length, reader.getLocationOffset());
+                assertEquals("𐀀", rows.next().getString("text"));
+                assertEquals(bytes.length, reader.getLocationOffset());
+            }
+        }
+    }
+
     private static void parse(String json,
                               int numObjects,
                               boolean expectSuccess,
@@ -122,6 +143,6 @@ public class JsonTest extends DriverTestBase {
                 fail("Parse failed and expected success: " + jpe.getMessage());
             }
         }
-        assertEquals("Unexpected count of objects", numObjects, count);
+        assertEquals(numObjects, count, "Unexpected count of objects");
     }
 }

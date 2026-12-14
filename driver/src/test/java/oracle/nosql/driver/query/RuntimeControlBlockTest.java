@@ -7,8 +7,8 @@
 
 package oracle.nosql.driver.query;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.URL;
 import java.util.ArrayList;
@@ -17,7 +17,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Logger;
 
-import io.netty.handler.ssl.SslContext;
+import javax.net.ssl.SSLContext;
 import oracle.nosql.driver.AuthorizationProvider;
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.PrepareQueryException;
@@ -27,7 +27,7 @@ import oracle.nosql.driver.ops.PreparedStatement;
 import oracle.nosql.driver.ops.QueryRequest;
 import oracle.nosql.driver.ops.Request;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests topology selection and snapshot behavior during advanced query
@@ -283,20 +283,10 @@ public class RuntimeControlBlockTest {
         protected HttpClient createHttpClient(
             URL url,
             NoSQLHandleConfig httpConfig,
-            SslContext sslCtx,
+            SSLContext sslCtx,
             Logger logger) {
 
-            return new HttpClient("localhost",
-                                  8080,
-                                  1,
-                                  0,
-                                  0,
-                                  0,
-                                  0,
-                                  null,
-                                  0,
-                                  "test",
-                                  null);
+            return new HttpClient(null, null, 0);
         }
     }
 }

@@ -7,26 +7,22 @@
 
 package oracle.nosql.driver.iam;
 
+import static oracle.nosql.driver.iam.SecurityTokenSupplier.SecurityToken;
 import static oracle.nosql.driver.iam.Utils.isNotBlank;
 import static oracle.nosql.driver.iam.Utils.logTrace;
 import static oracle.nosql.driver.iam.Utils.parseTokenResponse;
-import static oracle.nosql.driver.iam.SecurityTokenSupplier.SecurityToken;
 import static oracle.nosql.driver.util.HttpRequestUtil.HttpResponse;
 import static oracle.nosql.driver.util.LogUtil.redactSensitiveValue;
 
-import javax.net.ssl.SSLException;
 import java.net.URI;
 import java.util.Objects;
 import java.util.logging.Logger;
 
+import oracle.nosql.driver.HttpHeaders;
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.SecurityInfoNotReadyException;
 import oracle.nosql.driver.httpclient.HttpClient;
 import oracle.nosql.driver.util.HttpRequestUtil;
-import oracle.nosql.driver.util.NettySslContextUtil;
-
-import io.netty.handler.codec.http.HttpHeaders;
-import io.netty.handler.ssl.SslContext;
 
 abstract class AbstractTokenSupplier
         implements TokenSupplier{
@@ -78,10 +74,9 @@ abstract class AbstractTokenSupplier
         this.federationURI =
                 URI.create(federationEndpoint + "/v1/resourcePrincipalSessionToken");
         this.resourcePrincipalTokenClient =
-                buildHttpClient(resourcePrincipalTokenURI,
-                        "resourcePrincipalTokenClient", logger);
+                buildHttpClient(resourcePrincipalTokenURI);
         this.federationClient =
-                buildHttpClient(federationURI, "federationClient",logger);
+                buildHttpClient(federationURI);
     }
 
     /**
@@ -128,31 +123,12 @@ abstract class AbstractTokenSupplier
         return securityToken.getStringClaim(key);
     }
 
-    protected static HttpClient buildHttpClient(URI endpoint,
-                                              String clientName,
-                                              Logger logger) {
-        String scheme = endpoint.getScheme();
-        if (scheme == null) {
-            throw new IllegalArgumentException(
-                    "Unable to find URL scheme, invalid URL " +
-                            endpoint.toString());
+    protected static HttpClient buildHttpClient(URI endpoint) {
+        if (!"http".equalsIgnoreCase(endpoint.getScheme()) &&
+            !"https".equalsIgnoreCase(endpoint.getScheme())) {
+            throw new IllegalArgumentException("Invalid HTTP endpoint: " + endpoint);
         }
-        if (scheme.equalsIgnoreCase("http")) {
-            return HttpClient.createMinimalClient(endpoint.getHost(), endpoint.getPort(),
-                    null, 0, clientName, logger);
-        }
-
-        SslContext sslCtx;
-        try {
-            sslCtx = NettySslContextUtil.newClientContextBuilder().build();
-        } catch (SSLException se) {
-            throw new IllegalStateException(
-                    "Unable to build SSL context for http client", se);
-        }
-
-        return HttpClient.createMinimalClient(endpoint.getHost(), 443,
-                sslCtx, 0,
-                clientName, logger);
+        return new HttpClient(null, null, 0);
     }
 
     protected synchronized String refreshAndGetSecurityToken() {

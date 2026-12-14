@@ -7,15 +7,13 @@
 
 package oracle.nosql.driver.util;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import io.netty.handler.codec.http.DefaultHttpHeaders;
-import io.netty.handler.codec.http.DefaultHttpHeadersFactory;
-import io.netty.handler.codec.http.HttpHeaders;
+import oracle.nosql.driver.HttpHeaders;
 
 public class LogUtilTest {
 
@@ -43,7 +41,7 @@ public class LogUtilTest {
 
     @Test
     public void testFormatHeadersForLogRedactsSensitiveHeaders() {
-        final HttpHeaders headers = new DefaultHttpHeaders();
+        final HttpHeaders headers = new HttpHeaders();
         headers.add(HttpConstants.AUTHORIZATION, "Bearer secret-token");
         headers.add(HttpConstants.COOKIE, "session=abc123");
         headers.add("opc-obo-token", "delegation-token");
@@ -65,7 +63,7 @@ public class LogUtilTest {
 
     @Test
     public void testFormatHeadersForLogCanKeepSensitiveHeaders() {
-        final HttpHeaders headers = new DefaultHttpHeaders();
+        final HttpHeaders headers = new HttpHeaders();
         headers.add(HttpConstants.AUTHORIZATION, "Bearer secret-token");
         headers.add(HttpConstants.COOKIE, "session=abc123");
 
@@ -78,9 +76,7 @@ public class LogUtilTest {
     @Test
     public void testFormatHeadersForLogPreservesNonValidatingBehavior() {
         final HttpHeaders headers =
-            DefaultHttpHeadersFactory.headersFactory()
-                                     .withValidation(false)
-                                     .newHeaders();
+            new HttpHeaders();
         headers.add("Bad Header", "visible");
         headers.add(HttpConstants.AUTHORIZATION, "Bearer secret-token");
 

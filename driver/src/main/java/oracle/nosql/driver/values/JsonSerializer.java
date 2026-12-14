@@ -9,7 +9,6 @@ package oracle.nosql.driver.values;
 
 import java.math.BigDecimal;
 
-import com.fasterxml.jackson.core.io.CharTypes;
 
 /**
  * JsonSerializer is a {@link FieldValueEventHandler} instance that creates
@@ -83,7 +82,7 @@ public class JsonSerializer implements FieldValueEventHandler {
     @Override
     public boolean startMapField(String key) {
         sb.append(QUOTE);
-        CharTypes.appendQuoted(sb, key);
+        JsonUtils.appendQuoted(sb, key);
         sb.append(QUOTE).append(KEY_SEP);
         return false;
     }
@@ -119,7 +118,7 @@ public class JsonSerializer implements FieldValueEventHandler {
     @Override
     public void stringValue(String value) {
         sb.append(QUOTE);
-        CharTypes.appendQuoted(sb, value);
+        JsonUtils.appendQuoted(sb, value);
         sb.append(QUOTE);
     }
 

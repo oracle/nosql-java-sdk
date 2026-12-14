@@ -8,8 +8,8 @@
 package oracle.nosql.driver.iam;
 
 import static oracle.nosql.driver.iam.OCIConfigFileReader.*;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.PrintWriter;
@@ -18,17 +18,17 @@ import java.util.Scanner;
 import oracle.nosql.driver.DriverTestBase;
 import oracle.nosql.driver.Region;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class SessionTokenProviderTest extends DriverTestBase {
-    @Before
+    @BeforeEach
     public void setUp() {
         clearTestDirectory();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         clearTestDirectory();
     }

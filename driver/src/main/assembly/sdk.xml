@@ -53,18 +53,4 @@
     </file>
   </files>
 
-  <!-- Put dependencies in lib with versioned names -->
-  <dependencySets>
-    <dependencySet>
-      <outputDirectory>lib</outputDirectory>
-      <useProjectArtifact>false</useProjectArtifact>
-      <outputFileNameMapping>
-        ${artifact.artifactId}-${artifact.version}${dashClassifier?}.${artifact.extension}
-      </outputFileNameMapping>
-      <excludes>
-        <exclude>io.netty:netty-tcnative-boringssl-static:jar:windows-x86_64</exclude>
-      </excludes>
-    </dependencySet>
-  </dependencySets>
-
 </assembly>

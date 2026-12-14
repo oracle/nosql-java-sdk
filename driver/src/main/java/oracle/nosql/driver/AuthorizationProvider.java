@@ -9,7 +9,6 @@ package oracle.nosql.driver;
 
 import static oracle.nosql.driver.util.HttpConstants.AUTHORIZATION;
 
-import io.netty.handler.codec.http.HttpHeaders;
 import oracle.nosql.driver.ops.Request;
 
 /**

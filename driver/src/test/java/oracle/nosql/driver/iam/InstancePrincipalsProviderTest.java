@@ -7,9 +7,9 @@
 
 package oracle.nosql.driver.iam;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -24,6 +24,7 @@ import java.util.Collections;
 
 import oracle.nosql.driver.DriverTestBase;
 import oracle.nosql.driver.FreePortLocator;
+import oracle.nosql.driver.HttpHeaders;
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.SecurityInfoNotReadyException;
 import oracle.nosql.driver.iam.CertificateSupplier.DefaultCertificateSupplier;
@@ -31,17 +32,13 @@ import oracle.nosql.driver.iam.CertificateSupplier.URLResourceDetails;
 import oracle.nosql.driver.ops.Request;
 import oracle.nosql.driver.ops.TableRequest;
 
-import org.junit.AfterClass;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
-
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
-
-import io.netty.handler.codec.http.DefaultHttpHeaders;
-import io.netty.handler.codec.http.HttpHeaders;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 @SuppressWarnings("restriction")
 public class InstancePrincipalsProviderTest extends DriverTestBase {
@@ -81,7 +78,7 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
     private static boolean EXPIRING_TOKEN = false;
     private static int REFRESH_WINDOW_SEC = 1;
 
-    @BeforeClass
+    @BeforeAll
     public static void staticSetUp() throws Exception {
         keypair = generateKeyPair();
         port = portLocator.next();
@@ -91,13 +88,13 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
         configHttpServer();
     }
 
-    @AfterClass
+    @AfterAll
     public static void staticTearDown() {
         server.stop(0);
         clearTestDirectory();
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         SERVER_ERROR = false;
         EXPIRING_TOKEN = false;
@@ -182,6 +179,7 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
 
         InstancePrincipalsProvider provider =
             InstancePrincipalsProvider.builder()
+            .setRegion(oracle.nosql.driver.Region.US_ASHBURN_1)
             .setFederationEndpoint(base)
             .setLeafCertificateSupplier(leaf)
             .setIntermediateCertificateSuppliers(Collections.singleton(inter))
@@ -208,6 +206,7 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
 
         InstancePrincipalsProvider provider =
             InstancePrincipalsProvider.builder()
+            .setRegion(oracle.nosql.driver.Region.US_ASHBURN_1)
             .setFederationEndpoint(base)
             .setLeafCertificateSupplier(leaf)
             .setIntermediateCertificateSuppliers(Collections.singleton(inter))
@@ -232,7 +231,7 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
         String authzString = sp.getAuthorizationString(request);
         assertTrue(authzString.contains("opc-obo-token"));
 
-        HttpHeaders headers = new DefaultHttpHeaders();
+        HttpHeaders headers = new HttpHeaders();
         sp.setRequiredHeaders(authzString, request, headers, null/* content */);
         assertEquals(headers.get("opc-obo-token"), delegationToken);
     }
@@ -296,6 +295,7 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
 
         InstancePrincipalsProvider provider =
             InstancePrincipalsProvider.builder()
+            .setRegion(oracle.nosql.driver.Region.US_ASHBURN_1)
             .setFederationEndpoint(base)
             .setLeafCertificateSupplier(noKeyPair)
             .setIntermediateCertificateSuppliers(
@@ -320,6 +320,7 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
 
         provider =
             InstancePrincipalsProvider.builder()
+            .setRegion(oracle.nosql.driver.Region.US_ASHBURN_1)
             .setFederationEndpoint(base)
             .setLeafCertificateSupplier(noCert)
             .setIntermediateCertificateSuppliers(
@@ -347,6 +348,7 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
 
         provider =
             InstancePrincipalsProvider.builder()
+            .setRegion(oracle.nosql.driver.Region.US_ASHBURN_1)
             .setFederationEndpoint(base)
             .setLeafCertificateSupplier(noKey)
             .setIntermediateCertificateSuppliers(
@@ -380,6 +382,7 @@ public class InstancePrincipalsProviderTest extends DriverTestBase {
 
         InstancePrincipalsProvider provider =
             InstancePrincipalsProvider.builder()
+            .setRegion(oracle.nosql.driver.Region.US_ASHBURN_1)
             .setFederationEndpoint(base)
             .setLeafCertificateSupplier(leaf)
             .setIntermediateCertificateSuppliers(Collections.singleton(inter))

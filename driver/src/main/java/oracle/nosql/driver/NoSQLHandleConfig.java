@@ -22,7 +22,7 @@ import java.util.logging.Logger;
 
 import oracle.nosql.driver.Region.RegionProvider;
 import oracle.nosql.driver.iam.SignatureProvider;
-import io.netty.handler.ssl.SslContext;
+import javax.net.ssl.SSLContext;
 
 /**
  * NoSQLHandleConfig groups parameters used to configure a {@link
@@ -142,7 +142,7 @@ public class NoSQLHandleConfig implements Cloneable {
     private int connectionPoolInactivityPeriod;
 
     /**
-     * The number of threads to configure for handling asynchronous netty
+     * The number of threads to configure for handling asynchronous network
      * traffic. Defaults to nCPUs * 2
      */
     private int numThreads;
@@ -173,10 +173,10 @@ public class NoSQLHandleConfig implements Cloneable {
     private AuthorizationProvider authProvider;
 
     /**
-     * SslContext. In production this may be set internally so not used here.
+     * SSLContext. In production this may be set internally so not used here.
      * This is used for testing, at least.
      */
-    private SslContext sslCtx;
+    private SSLContext sslCtx;
 
     /**
      * The Logger used by the driver, or null if not configured by the user.
@@ -196,7 +196,7 @@ public class NoSQLHandleConfig implements Cloneable {
     private List<String> protocols;
 
     /**
-     * The OpenSSL groups used by the driver, or null if not configured
+     * The TLS named groups used by the driver, or null if not configured
      * by the user.
      */
     private String[] sslGroups;
@@ -704,15 +704,13 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Sets the number of threads to use for handling
-     * network traffic. This number affects the performance of concurrent
-     * requests in a multithreaded application. If set to 0 or not
-     * modified the default is the number of CPUs available * 2
-     *
+     * Retains the configured value for compatibility.
      * @param numThreads the number
      *
      * @return this
+     * @deprecated The JDK HTTP client manages this setting internally.
      */
+    @Deprecated
     public NoSQLHandleConfig setNumThreads(int numThreads) {
         if (numThreads < 0) {
             throw new IllegalArgumentException(
@@ -744,45 +742,31 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Sets the minimum number of connections to keep in the connection pool
-     * when the connections are inactive. This number is used to generate
-     * keep-alive messages that prevent this many connections from timing out in
-     * environments that can time out, such as the NoSQL Cloud Service.
-     * This setting can reduce the latency required to re-create secure
-     * connections after an application goes idle for a while (minutes).
-     * <p>
-     * If this value is 0 (default) the minimum is set to 2.
-     * If set to -1 then all connections are allowed to time out.
-     * If the number of connections in the pool never reaches this minimum,
-     * but the minimum is set, those connections will be kept alive. Additional
-     * connections are only created on demand. This setting can be thought of
-     * as a low-water mark.
-     *
+     * Retains the configured value for compatibility.
      * @param poolMinSize the minimum pool size
      *
      * @return this
      *
      * @since 5.3.2
+     * @deprecated The JDK HTTP client manages this setting internally.
      */
+    @Deprecated
     public NoSQLHandleConfig setConnectionPoolMinSize(int poolMinSize) {
         this.connectionPoolMinSize = poolMinSize;
         return this;
     }
 
     /**
-     * Sets an inactivity period, in seconds, used to time out idle connections
-     * in the connection pool. This setting allows unused connections to be
-     * reclaimed when the system goes idle, reducing resource use. If 0 for
-     * the default value. A negative number means inactive connections are not
-     * timed out.
-     *
+     * Retains the configured value for compatibility.
      * @param poolInactivityPeriod the period, in seconds
      *
      * @return this
      *
      * @since 5.3.2
      * @hidden
+     * @deprecated The JDK HTTP client manages this setting internally.
      */
+    @Deprecated
     public NoSQLHandleConfig setConnectionPoolInactivityPeriod(
         int poolInactivityPeriod) {
         this.connectionPoolInactivityPeriod = poolInactivityPeriod;
@@ -836,15 +820,15 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Sets the maximum size in bytes of http chunks.
-     * If not set, or set to zero, the default value of 64KB is used.
-     *
+     * Retains the configured value for compatibility.
      * @param maxChunkSize the maximum bytes allowed in
      * http chunks. Pass zero to use the default.
      *
      * @return this
      * @hidden
+     * @deprecated The JDK HTTP client manages this setting internally.
      */
+    @Deprecated
     public NoSQLHandleConfig setMaxChunkSize(int maxChunkSize) {
         if (maxChunkSize < 0) {
             throw new IllegalArgumentException(
@@ -856,11 +840,12 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Returns the maximum size, in bytes, of any http chunk
-     *
+     * Retains the configured value for compatibility.
      * @return the size
      * @hidden
+     * @deprecated The JDK HTTP client manages this setting internally.
      */
+    @Deprecated
     public int getMaxChunkSize() {
         return maxChunkSize;
     }
@@ -882,27 +867,26 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Returns the minimum number of connections to keep alive in the connection
-     * pool.
-     *
+     * Retains the configured value for compatibility.
      * @return the minimum pool size or 0 if not set
      *
      * @since 5.3.2
+     * @deprecated The JDK HTTP client manages this setting internally.
      */
+    @Deprecated
     public int getConnectionPoolMinSize() {
         return connectionPoolMinSize;
     }
 
     /**
-     * Returns the inactivity period, in seconds, to use to time out idle
-     * connections. This allows the connection pool to shrink after a period
-     * of inactivity, reducing resource use.
-     *
+     * Retains the configured value for compatibility.
      * @return the inactivity period, or 0 if not set
      *
      * @since 5.3.2
      * @hidden
+     * @deprecated The JDK HTTP client manages this setting internally.
      */
+    @Deprecated
     public int getConnectionPoolInactivityPeriod() {
         return connectionPoolInactivityPeriod;
     }
@@ -920,11 +904,11 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Returns the number of threads to use for handling
-     * network traffic.
-     *
+     * Retains the configured value for compatibility.
      * @return the number of threads or 0 if not set
+     * @deprecated The JDK HTTP client manages this setting internally.
      */
+    @Deprecated
     public int getNumThreads() {
         return numThreads;
     }
@@ -1174,9 +1158,9 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Returns the OpenSSL groups to enable.
+     * Returns the TLS named groups to enable.
      *
-     * @return OpenSSL groups, or null if they have not been set
+     * @return TLS named groups, or null if they have not been set
      */
     public String[] getSSLGroups() {
         return sslGroups == null ? null : sslGroups.clone();
@@ -1251,11 +1235,11 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Sets the OpenSSL groups to enable, in the order of preference. Group
+     * Sets the TLS named groups to enable, in the order of preference. Group
      * names must be supplied as a comma-separated list. A null value uses
      * the provider defaults.
      *
-     * @param groups comma-separated OpenSSL group names
+     * @param groups comma-separated TLS named group names
      * @return this
      */
     public NoSQLHandleConfig setSSLGroups(String groups) {
@@ -1316,7 +1300,7 @@ public class NoSQLHandleConfig implements Cloneable {
     }
 
     /**
-     * Sets the timeout for the SSL handshake, in milliseconds. 0 to use the
+     * Sets the connection establishment timeout, including TLS, in milliseconds. 0 to use the
      * default value, 3000 milliseconds. In general the default works. This
      * value can be set to help debug suspected SSL issues and force
      * retries within the request timeout period.
@@ -1439,7 +1423,7 @@ public class NoSQLHandleConfig implements Cloneable {
      * @return this
      * @hidden
      */
-    public NoSQLHandleConfig setSslContext(SslContext sslCtx) {
+    public NoSQLHandleConfig setSslContext(SSLContext sslCtx) {
         this.sslCtx = sslCtx;
         return this;
     }
@@ -1449,7 +1433,7 @@ public class NoSQLHandleConfig implements Cloneable {
      * @return the SSL context
      * @hidden
      */
-    public SslContext getSslContext() {
+    public SSLContext getSslContext() {
         return sslCtx;
     }
 

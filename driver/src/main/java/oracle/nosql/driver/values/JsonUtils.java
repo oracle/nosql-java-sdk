@@ -20,10 +20,8 @@ import oracle.nosql.driver.Nson;
 import oracle.nosql.driver.util.ByteInputStream;
 import oracle.nosql.driver.util.ByteOutputStream;
 
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonParser.Feature;
-import com.fasterxml.jackson.core.JsonToken;
+import oracle.nosql.driver.util.json.JsonParser;
+import oracle.nosql.driver.util.json.JsonParser.Token;
 
 /**
  * Internal use only
@@ -33,12 +31,33 @@ import com.fasterxml.jackson.core.JsonToken;
  */
 public class JsonUtils {
 
-    protected static final JsonFactory factory = new JsonFactory();
-
     /*
      * Symbols used to converting hex string
      */
     private static final String HEX = "0123456789ABCDEF";
+
+    static void appendQuoted(StringBuilder target, String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            switch (ch) {
+            case '"' -> target.append("\\\"");
+            case '\\' -> target.append("\\\\");
+            case '\b' -> target.append("\\b");
+            case '\f' -> target.append("\\f");
+            case '\n' -> target.append("\\n");
+            case '\r' -> target.append("\\r");
+            case '\t' -> target.append("\\t");
+            default -> {
+                if (ch < 32) {
+                    target.append("\\u00").append(HEX.charAt(ch >> 4))
+                        .append(HEX.charAt(ch & 15));
+                } else {
+                    target.append(ch);
+                }
+            }
+            }
+        }
+    }
 
     /**
      * Compares 2 JSON strings for equality. Order is not relevant as it is not
@@ -131,76 +150,32 @@ public class JsonUtils {
 
     static JsonParser createParserWithOptions(File file,
                                               JsonOptions options) {
-        JsonParser jp =  null;
         try {
-            jp = factory.createParser(file);
-            addOptions(jp, options);
-            return jp;
-        } catch (IOException ioe) {
-            throw createParseException(("Error parsing JSON: " +
-                                        ioe.getMessage()), jp);
-        }
-    }
-
-    static JsonParser createParserWithOptions(String jsonInput,
-                                              JsonOptions options) {
-        JsonParser jp =  null;
-        try {
-            jp = factory.createParser(jsonInput);
-            addOptions(jp, options);
-            return jp;
-        } catch (IOException ioe) {
-            throw createParseException(("Error parsing JSON: " +
-                                        ioe.getMessage()), jp);
-        }
-    }
-
-    static JsonParser createParserWithOptions(Reader jsonInput,
-                                              JsonOptions options) {
-        JsonParser jp =  null;
-        try {
-            jp = factory.createParser(jsonInput);
-            addOptions(jp, options);
-            return jp;
-        } catch (IOException ioe) {
-            throw createParseException(("Error parsing JSON: " +
-                                        ioe.getMessage()), jp);
-        }
-    }
-
-    static JsonParser createParserWithOptions(InputStream jsonInput,
-                                              JsonOptions options) {
-        JsonParser jp =  null;
-        try {
-            jp = factory.createParser(jsonInput);
-            addOptions(jp, options);
-            return jp;
-        } catch (IOException ioe) {
-            throw createParseException(("Error parsing JSON: " +
-                                        ioe.getMessage()), jp);
-        }
-    }
-
-    /*
-     * The replacement code for the deprecated code below was only
-     * introduced in Jackson 2.10. If it were replaced we'd rely on
-     * Jackson 2.10+ and as a library forcing that update is risky.
-     *
-     * At some point, when no indirect users need Jackson < 2.10 the
-     * code should be rewritten to the new Jackson API.
-     */
-    @SuppressWarnings("deprecation")
-    private static void addOptions(JsonParser jp, JsonOptions options) {
-        if (options != null) {
-            if (options.getAllowComments()) {
-                jp.enable(Feature.ALLOW_COMMENTS);
+            var input = new java.io.FileInputStream(file);
+            try {
+                return new JsonParser(input, options);
+            } catch (IOException e) {
+                input.close();
+                throw e;
             }
-            if (options.getAllowNonNumericNumbers()) {
-                jp.enable(Feature.ALLOW_NON_NUMERIC_NUMBERS);
-            }
-            if (options.getAllowSingleQuotes()) {
-                jp.enable(Feature.ALLOW_SINGLE_QUOTES);
-            }
+        } catch (IOException e) {
+            throw new JsonParseException("Unable to open JSON file: " + e.getMessage());
+        }
+    }
+
+    static JsonParser createParserWithOptions(String input, JsonOptions options) {
+        return new JsonParser(input, options);
+    }
+
+    static JsonParser createParserWithOptions(Reader input, JsonOptions options) {
+        return new JsonParser(input, options);
+    }
+
+    static JsonParser createParserWithOptions(InputStream input, JsonOptions options) {
+        try {
+            return new JsonParser(input, options);
+        } catch (IOException e) {
+            throw new JsonParseException("Unable to read JSON: " + e.getMessage());
         }
     }
 
@@ -219,7 +194,7 @@ public class JsonUtils {
                                           JsonOptions options) {
 
         try {
-            JsonToken token = (getNext ? jp.nextToken() : jp.currentToken());
+            Token token = (getNext ? jp.nextToken() : jp.currentToken());
             if (token == null) {
                 throw createParseException("Empty JSON", jp);
             }
@@ -253,18 +228,16 @@ public class JsonUtils {
 
                 switch (numberType) {
                 case BIG_INTEGER:
-                case BIG_DECIMAL:
                     BigDecimal bd = jsonParserGetDecimalValue(jp);
                     return new NumberValue(bd);
                 case INT:
                     return new IntegerValue(jp.getIntValue());
                 case LONG:
                     return new LongValue(jp.getLongValue());
-                case FLOAT:
                 case DOUBLE:
                     double dbl = jp.getDoubleValue();
                     /*
-                     * Jackson parse a floating-point numbers to a double:
+                     * Conversion to double may lose range:
                      *  - if the Math.abs(value) > Double.MAX_VALUE, return
                      *    Infinity.
                      *  - if the abs(value) is smaller than Double.MIN_VALUE,
@@ -327,8 +300,8 @@ public class JsonUtils {
             map = new MapValue();
         }
 
-        JsonToken token;
-        while ((token = jp.nextToken()) != JsonToken.END_OBJECT) {
+        Token token;
+        while ((token = jp.nextToken()) != Token.END_OBJECT) {
             String fieldName = jp.currentName();
             if (token == null || fieldName == null) {
                 throw createParseException(
@@ -350,8 +323,8 @@ public class JsonUtils {
 
         ArrayValue array = new ArrayValue();
 
-        JsonToken token;
-        while ((token = jp.nextToken()) != JsonToken.END_ARRAY) {
+        Token token;
+        while ((token = jp.nextToken()) != Token.END_ARRAY) {
             if (token == null) {
                 throw createParseException(
                     "null token while parsing JSON array", jp);
@@ -546,7 +519,7 @@ public class JsonUtils {
                        "generateEventsFromJson: parser must be non-null");
         try {
 
-            JsonToken token = (getNext ? jp.nextToken() : jp.currentToken());
+            Token token = (getNext ? jp.nextToken() : jp.currentToken());
             if (token == null) {
                 throw createParseException("Empty JSON", jp);
             }
@@ -582,7 +555,6 @@ public class JsonUtils {
 
                 switch (numberType) {
                 case BIG_INTEGER:
-                case BIG_DECIMAL:
                     BigDecimal bd = jsonParserGetDecimalValue(jp);
                     handler.numberValue(bd);
                     break;
@@ -592,11 +564,10 @@ public class JsonUtils {
                 case LONG:
                     handler.longValue(jp.getLongValue());
                     break;
-                case FLOAT:
                 case DOUBLE:
                     double dbl = jp.getDoubleValue();
                     /*
-                     * Jackson parses a floating-point numbers to a double:
+                     * Conversion to double may lose range:
                      *  - if the Math.abs(value) > Double.MAX_VALUE, return
                      *    Infinity.
                      *  - if the abs(value) is smaller than Double.MIN_VALUE,
@@ -666,8 +637,8 @@ public class JsonUtils {
 
         int mapSize = 0; // size is not yet known
         handler.startMap(mapSize);
-        JsonToken token;
-        while ((token = jp.nextToken()) != JsonToken.END_OBJECT) {
+        Token token;
+        while ((token = jp.nextToken()) != Token.END_OBJECT) {
             String fieldName = jp.currentName();
             if (token == null || fieldName == null) {
                 throw createParseException(
@@ -697,8 +668,8 @@ public class JsonUtils {
         int arraySize = 0; // not yet known
         handler.startArray(arraySize);
 
-        JsonToken token;
-        while ((token = jp.nextToken()) != JsonToken.END_ARRAY) {
+        Token token;
+        while ((token = jp.nextToken()) != Token.END_ARRAY) {
             if (token == null) {
                 throw createParseException(
                     "null token while parsing JSON array", jp);
@@ -782,12 +753,12 @@ public class JsonUtils {
         try (JsonParser jp = createParserWithOptions(jsonInput, options)) {
             int s = 0;
             int i = 0;
-            JsonToken token = jp.nextToken();
+            Token token = jp.nextToken();
             if (token == null) {
                 throw new IllegalArgumentException(
                     "Value is not a valid JSON construct.");
-            } else if (JsonToken.START_OBJECT.equals(token) ||
-                JsonToken.START_ARRAY.equals(token)) {
+            } else if (Token.START_OBJECT.equals(token) ||
+                Token.START_ARRAY.equals(token)) {
                 s += 1;
             } else {
                 i += ( s == 0 ? 1 : 0);
@@ -796,18 +767,18 @@ public class JsonUtils {
             while (!jp.isClosed()) {
                 token = jp.nextToken();
                 if (token != null) {
-                    if(JsonToken.FIELD_NAME.equals(token)) {
+                    if(Token.FIELD_NAME.equals(token)) {
                         // skip
-                    } else if (JsonToken.START_OBJECT.equals(token) ||
-                        JsonToken.START_ARRAY.equals(token) ) {
+                    } else if (Token.START_OBJECT.equals(token) ||
+                        Token.START_ARRAY.equals(token) ) {
                         if (s == 0) {
                             throw new IllegalArgumentException(
                                 "Multiple JSON " +
                                     "Objects not allowed.");
                         }
                         s++;
-                    } else if (JsonToken.END_OBJECT.equals(token) ||
-                        JsonToken.END_ARRAY.equals(token)) {
+                    } else if (Token.END_OBJECT.equals(token) ||
+                        Token.END_ARRAY.equals(token)) {
                         s--;
                         i += ( s == 0 ? 1 : 0);
                     } else {

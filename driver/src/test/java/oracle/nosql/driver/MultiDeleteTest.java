@@ -8,12 +8,14 @@
 package oracle.nosql.driver;
 
 import static oracle.nosql.driver.util.BinaryProtocol.WRITE_KB_LIMIT;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import oracle.nosql.driver.ops.MultiDeleteRequest;
 import oracle.nosql.driver.ops.MultiDeleteResult;
@@ -36,6 +38,7 @@ public class MultiDeleteTest extends ProxyTestBase {
             "sid INTEGER, id INTEGER, name STRING, longString STRING, " +
             "PRIMARY KEY(SHARD(sid), id))";
 
+    @BeforeEach
     @Override
     public void beforeTest() throws Exception {
         super.beforeTest();
@@ -43,6 +46,7 @@ public class MultiDeleteTest extends ProxyTestBase {
                        new TableLimits(10000, 10000, 50));
     }
 
+    @AfterEach
     @Override
     public void afterTest() throws Exception {
         dropTable(tableName);
@@ -263,7 +267,7 @@ public class MultiDeleteTest extends ProxyTestBase {
                 value.put("name", "name_" + i + "_" + j);
                 value.put("longString", longString);
                 PutResult res = handle.put(putRequest);
-                assertNotNull("Put failed", res.getVersion());
+                assertNotNull(res.getVersion(), "Put failed");
             }
         }
     }

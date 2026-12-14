@@ -16,10 +16,6 @@ package oracle.nosql.driver.values;
  * All of the fields in this object are boolean and therefore default to
  * <em>false</em>.
  */
-/*
- * NOTE: See https://github.com/FasterXML/jackson-core/wiki/JsonParser-Features
- * for more possible options.
- */
 public class JsonOptions {
     private boolean numericAsNumber;
     private boolean timestampAsString;

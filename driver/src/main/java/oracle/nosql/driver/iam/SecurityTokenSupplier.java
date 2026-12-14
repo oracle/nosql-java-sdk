@@ -18,17 +18,12 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
-
-import javax.net.ssl.SSLException;
 import javax.security.auth.RefreshFailedException;
 import javax.security.auth.Refreshable;
 
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.SecurityInfoNotReadyException;
 import oracle.nosql.driver.httpclient.HttpClient;
-import oracle.nosql.driver.util.NettySslContextUtil;
-
-import io.netty.handler.ssl.SslContext;
 
 /**
  * @hidden
@@ -106,40 +101,9 @@ class SecurityTokenSupplier implements TokenSupplier {
     @Override
     public synchronized void prepare(NoSQLHandleConfig config) {
         if (federationClient == null) {
-            federationClient = buildHttpClient(
-                federationURL,
-                config.getSslContext(),
-                config.getSSLHandshakeTimeout(), logger);
+            federationClient = new HttpClient(config, config.getSslContext(),
+                                               config.getSSLHandshakeTimeout());
         }
-    }
-
-    private static HttpClient buildHttpClient(URI endpoint,
-                                              SslContext sslCtx,
-                                              int sslHandshakeTimeout,
-                                              Logger logger) {
-        String scheme = endpoint.getScheme();
-        if (scheme == null) {
-            throw new IllegalArgumentException(
-                "Unable to find URL scheme, invalid URL " +
-                 endpoint.toString());
-        }
-        if (scheme.equalsIgnoreCase("http")) {
-            return HttpClient.createMinimalClient(endpoint.getHost(), endpoint.getPort(),
-                                                  null, 0, "FederationClient", logger);
-        }
-
-        if (sslCtx == null) {
-            try {
-                sslCtx = NettySslContextUtil.newClientContextBuilder().build();
-            } catch (SSLException se) {
-                throw new IllegalStateException(
-                    "Unable to build SSL context for http client", se);
-            }
-        }
-
-        return HttpClient.createMinimalClient(endpoint.getHost(), 443,
-                              sslCtx, sslHandshakeTimeout,
-                              "FederationClient", logger);
     }
 
     private synchronized String refreshAndGetTokenInternal() {

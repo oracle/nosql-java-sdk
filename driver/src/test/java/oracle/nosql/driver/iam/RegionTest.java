@@ -7,18 +7,18 @@
 
 package oracle.nosql.driver.iam;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import oracle.nosql.driver.DriverTestBase;
 import oracle.nosql.driver.Region;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class RegionTest extends DriverTestBase {
     private static final String basePath = getResourcesDir();
@@ -39,17 +39,17 @@ public class RegionTest extends DriverTestBase {
         " \"realmDomainComponent\": \"nocloud.com\" " +
         "}";
 
-    @BeforeClass
+    @BeforeAll
     public static void staticSetup() {
         System.setProperty("OCI_REGION_METADATA", envVarRegion);
     }
 
-    @Before
+    @BeforeEach
     public void setUp() {
         clearTestDirectory();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         clearTestDirectory();
     }

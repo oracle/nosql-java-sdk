@@ -9,11 +9,11 @@ package oracle.nosql.driver;
 
 import static oracle.nosql.driver.util.TimestampUtil.formatString;
 import static oracle.nosql.driver.util.TimestampUtil.parseString;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -22,11 +22,11 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.TimeZone;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import oracle.nosql.driver.ops.serde.BinaryProtocol;
-import oracle.nosql.driver.util.NettyByteInputStream;
-import oracle.nosql.driver.util.NettyByteOutputStream;
+import oracle.nosql.driver.util.ArrayByteInputStream;
+import oracle.nosql.driver.util.ArrayByteOutputStream;
 import oracle.nosql.driver.values.ArrayValue;
 import oracle.nosql.driver.values.BinaryValue;
 import oracle.nosql.driver.values.BooleanValue;
@@ -404,28 +404,28 @@ public class ValueTest extends DriverTestBase {
             TimestampValue tsv2 = new TimestampValue(ts);
             TimestampValue tsv3 = new TimestampValue(ts.getTime());
 
-            assertTrue("Wrong tsv1",
-                tsv1.getTimestamp().compareTo(ts) == 0);
-            assertTrue("Wrong tsv2",
-                tsv2.getTimestamp().compareTo(ts) == 0);
-            assertTrue("Wrong tsv3",
-                tsv3.getTimestamp().compareTo(new Timestamp(ts.getTime())) == 0);
-            assertTrue("Wrong tsv1", tsv1.getLong() == ts.getTime());
+            assertTrue(tsv1.getTimestamp().compareTo(ts) == 0,
+                "Wrong tsv1");
+            assertTrue(tsv2.getTimestamp().compareTo(ts) == 0,
+                "Wrong tsv2");
+            assertTrue(tsv3.getTimestamp().compareTo(new Timestamp(ts.getTime())) == 0,
+                "Wrong tsv3");
+            assertTrue(tsv1.getLong() == ts.getTime(), "Wrong tsv1");
 
-            assertTrue("Compare tsv1 with tsv2 failed: " + tsv1 + " vs " + tsv2,
-                tsv1.equals(tsv2));
+            assertTrue(tsv1.equals(tsv2),
+                "Compare tsv1 with tsv2 failed: " + tsv1 + " vs " + tsv2);
             if (ts.getNanos() % 1000000 == 0) {
-                assertTrue("Compare tsv1 with tsv3 failed: " + tsv1 + " vs " +
-                    tsv3, tsv1.equals(tsv3));
+                assertTrue(tsv1.equals(tsv3),
+                           "Compare tsv1 with tsv3 failed: " + tsv1 + " vs " + tsv3);
             } else {
-                assertTrue("Compare tsv1 with tsv3 failed: " + tsv1 + " vs " +
-                    tsv3, tsv1.compareTo(tsv3) > 0);
+                assertTrue(tsv1.compareTo(tsv3) > 0,
+                           "Compare tsv1 with tsv3 failed: " + tsv1 + " vs " + tsv3);
             }
 
-            assertTrue("Wrong string for tsv1: ",
-                tsv1.getString().indexOf(s) == 0);
-            assertTrue("tsv2 long value should equals to that of tvs3",
-                tsv2.getLong() == tsv3.getLong());
+            assertTrue(tsv1.getString().indexOf(s) == 0,
+                "Wrong string for tsv1: ");
+            assertTrue(tsv2.getLong() == tsv3.getLong(),
+                "tsv2 long value should equals to that of tvs3");
 
             roundTrip(tsv1);
             roundTrip(tsv2);
@@ -469,20 +469,20 @@ public class ValueTest extends DriverTestBase {
 
         /* Creates MapValue from the JSON */
         MapValue value1 = (MapValue)MapValue.createFromJson(json, null);
-        assertTrue("Wrong type of dataTimestamp",
-            value1.getType("dateTimestamp") == Type.STRING);
+        assertTrue(value1.getType("dateTimestamp") == Type.STRING,
+            "Wrong type of dataTimestamp");
 
         Timestamp ts1 = value1.getTimestamp("dateTimestamp");
-        assertTrue("Wrong Timestamp value of dateTimestamp", ts1.equals(tsTest));
+        assertTrue(ts1.equals(tsTest), "Wrong Timestamp value of dateTimestamp");
 
         ts1 = value1.getTimestamp("dateLong");
-        assertTrue("Wrong Timestamp value of dateLong", ts1.equals(tsTest));
+        assertTrue(ts1.equals(tsTest), "Wrong Timestamp value of dateLong");
 
         ts1 = value1.getTimestamp("dateString");
-        assertTrue("Wrong Timestamp value of dateLong", ts1.equals(tsTest));
+        assertTrue(ts1.equals(tsTest), "Wrong Timestamp value of dateLong");
 
         ts1 = value1.getTimestamp("long");
-        assertTrue("Wrong value of long", ts1.getTime() == 100);
+        assertTrue(ts1.getTime() == 100, "Wrong value of long");
 
         try {
             value1.getTimestamp("string");
@@ -494,17 +494,17 @@ public class ValueTest extends DriverTestBase {
         json = value.toJson(options);
 
         value1 = (MapValue)MapValue.createFromJson(json, options);
-        assertTrue("Wrong type of dateTimestamp",
-            value1.getType("dateTimestamp") == Type.STRING);
+        assertTrue(value1.getType("dateTimestamp") == Type.STRING,
+            "Wrong type of dateTimestamp");
 
         ts1 = value1.getTimestamp("dateTimestamp");
-        assertTrue("Wrong Timestamp value of dateTimestamp", ts1.equals(tsTest));
+        assertTrue(ts1.equals(tsTest), "Wrong Timestamp value of dateTimestamp");
 
         ts1 = value1.getTimestamp("dateLong");
-        assertTrue("Wrong Timestamp value of dateLong", ts1.equals(tsTest));
+        assertTrue(ts1.equals(tsTest), "Wrong Timestamp value of dateLong");
 
         ts1 = value1.getTimestamp("dateString");
-        assertTrue("Wrong Timestamp value of dateLong", ts1.equals(tsTest));
+        assertTrue(ts1.equals(tsTest), "Wrong Timestamp value of dateLong");
     }
 
     /**
@@ -752,45 +752,45 @@ public class ValueTest extends DriverTestBase {
 
         if (!numericAsNumber) {
             assertType(value.get("i"), Type.INTEGER);
-            assertTrue("Wrong value of \"i\"", value.getInt("i") == i);
+            assertTrue(value.getInt("i") == i, "Wrong value of \"i\"");
 
             if (l == (int)l) {
                 assertType(value.get("l"), Type.INTEGER);
-                assertTrue("Wrong value of \"l\"", value.getInt("l") == l);
+                assertTrue(value.getInt("l") == l, "Wrong value of \"l\"");
             } else {
                 assertType(value.get("l"), Type.LONG);
-                assertTrue("Wrong value of \"l\"", value.getLong("l") == l);
+                assertTrue(value.getLong("l") == l, "Wrong value of \"l\"");
             }
 
             assertType(value.get("f"), Type.DOUBLE);
-            assertTrue("Wrong value of \"f\"",
-                       Double.compare(value.getDouble("f"), f) == 0);
+            assertTrue(Double.compare(value.getDouble("f"), f) == 0,
+                       "Wrong value of \"f\"");
 
             assertType(value.get("d"), Type.DOUBLE);
-            assertTrue("Wrong value of \"d\"",
-                       Double.compare(value.getDouble("d"), d) == 0);
+            assertTrue(Double.compare(value.getDouble("d"), d) == 0,
+                       "Wrong value of \"d\"");
         } else {
             BigDecimal val;
 
             assertType(value.get("i"), Type.NUMBER);
             val = value.getNumber("i");
-            assertTrue("Wrong value of \"i\"",
-                       val.compareTo(BigDecimal.valueOf(i)) == 0);
+            assertTrue(val.compareTo(BigDecimal.valueOf(i)) == 0,
+                       "Wrong value of \"i\"");
 
             assertType(value.get("l"), Type.NUMBER);
             val = value.getNumber("l");
-            assertTrue("Wrong value of \"l\"",
-                       val.compareTo(BigDecimal.valueOf(l)) == 0);
+            assertTrue(val.compareTo(BigDecimal.valueOf(l)) == 0,
+                       "Wrong value of \"l\"");
 
             assertType(value.get("f"), Type.NUMBER);
             val = value.getNumber("f");
-            assertTrue("Wrong value of \"f\"",
-                       val.compareTo(BigDecimal.valueOf(f)) == 0);
+            assertTrue(val.compareTo(BigDecimal.valueOf(f)) == 0,
+                       "Wrong value of \"f\"");
 
             assertType(value.get("d"), Type.NUMBER);
             val = value.getNumber("d");
-            assertTrue("Wrong value of \"d\"",
-                       val.compareTo(BigDecimal.valueOf(d)) == 0);
+            assertTrue(val.compareTo(BigDecimal.valueOf(d)) == 0,
+                       "Wrong value of \"d\"");
         }
     }
 
@@ -1087,8 +1087,8 @@ public class ValueTest extends DriverTestBase {
     }
 
     private void assertType(FieldValue value, FieldValue.Type type) {
-        assertTrue("Wrong type. expect " + type + " actual " + value.getType(),
-            value.getType() == type);
+        assertTrue(value.getType() == type,
+            "Wrong type. expect " + type + " actual " + value.getType());
     }
 
     private byte[] genBytes(int length) {
@@ -1129,11 +1129,11 @@ public class ValueTest extends DriverTestBase {
             FieldValue.createFromJson(doc, options);
             fail(("Expected parse error for doc: " + doc));
         } catch (JsonParseException jpe) {
-            assertEquals("Unexpected error line", line, jpe.getLine());
+            assertEquals(line, jpe.getLine(), "Unexpected error line");
             /*
              * For some reason the columns are off relative to what is expected.
              * Some research into how Jackson gets this number needs to be done.
-            assertEquals("Unexpected error column", column, jpe.getColumn());
+            assertEquals(column, jpe.getColumn(), "Unexpected error column");
             */
         }
     }
@@ -1142,18 +1142,18 @@ public class ValueTest extends DriverTestBase {
                                     FieldValue.Type type,
                                     JsonOptions options) {
         FieldValue val = FieldValue.createFromJson(doc, options);
-        assertEquals("Unexpected type", type, val.getType());
+        assertEquals(type, val.getType(), "Unexpected type");
         /* test serialization as well */
         roundTrip(val);
     }
 
     private void roundTrip(FieldValue value) {
 
-        try (NettyByteOutputStream bos =
-             NettyByteOutputStream.createNettyByteOutputStream()) {
+        try (ArrayByteOutputStream bos =
+             new ArrayByteOutputStream()) {
             BinaryProtocol.writeFieldValue(bos, value);
-            NettyByteInputStream bis =
-                new NettyByteInputStream(bos.getBuffer());
+            ArrayByteInputStream bis =
+                new ArrayByteInputStream(bos.toByteArray());
             FieldValue newValue = BinaryProtocol.readFieldValue(bis);
             assertEquals(value, newValue);
 

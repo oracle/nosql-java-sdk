@@ -24,7 +24,7 @@ import oracle.nosql.driver.values.NumberValue;
 import oracle.nosql.driver.util.SizeOf;
 import oracle.nosql.driver.util.ByteInputStream;
 import oracle.nosql.driver.util.ByteOutputStream;
-import oracle.nosql.driver.util.NettyByteOutputStream;
+import oracle.nosql.driver.util.ArrayByteOutputStream;
 import oracle.nosql.driver.util.SerializationUtil;
 
 /**
@@ -535,13 +535,12 @@ public class ReceiveIter extends PlanIter {
 
     private BinaryValue createBinaryPrimKey(MapValue result) {
 
-        try (ByteOutputStream bos =
-             NettyByteOutputStream.createNettyByteOutputStream()) {
+        try (var bos = new ArrayByteOutputStream()) {
             for (int i = 0; i < thePrimKeyFields.length; ++i) {
                 FieldValue fval = result.get(thePrimKeyFields[i]);
                 writeValue(bos, fval, i);
             }
-            return new BinaryValue(bos.array());
+            return new BinaryValue(bos.toByteArray());
         } catch (IOException e) {
             throw new QueryStateException(
                 "Failed to create binary prim key due to IOException:\n" +

@@ -9,11 +9,11 @@ package oracle.nosql.driver.iam;
 
 import static oracle.nosql.driver.iam.Utils.getIAMURL;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.fail;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -29,18 +29,18 @@ import oracle.nosql.driver.values.FieldValue;
 import oracle.nosql.driver.values.JsonUtils;
 import oracle.nosql.driver.values.MapValue;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class ConfigFileTest extends DriverTestBase {
 
-    @Before
+    @BeforeEach
     public void setUp() {
         clearTestDirectory();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         clearTestDirectory();
     }
@@ -299,8 +299,8 @@ public class ConfigFileTest extends DriverTestBase {
     public void testAllRegionCodes() {
         /* only execute if we're supplied a path to regions.json file */
         String jsonPath = System.getProperty("test.regionsfile");
-        assumeTrue("Skipping region codes test: no regionsfile given",
-            (jsonPath != null && !jsonPath.isEmpty()));
+        assumeTrue((jsonPath != null && !jsonPath.isEmpty()),
+            "Skipping region codes test: no regionsfile given");
         MapValue jsonMap = null;
         FileInputStream fis = null;
         try {

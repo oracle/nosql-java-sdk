@@ -7,12 +7,10 @@
 
 package oracle.nosql.driver.http;
 
-import static oracle.nosql.driver.util.LogUtil.logFine;
 
 import java.util.ArrayList;
 import java.util.logging.Logger;
-
-import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLContext;
 
 import oracle.nosql.driver.AuthorizationProvider;
 import oracle.nosql.driver.NoSQLHandle;
@@ -53,16 +51,10 @@ import oracle.nosql.driver.ops.TableUsageRequest;
 import oracle.nosql.driver.ops.TableUsageResult;
 import oracle.nosql.driver.ops.WriteMultipleRequest;
 import oracle.nosql.driver.ops.WriteMultipleResult;
-import oracle.nosql.driver.util.NettySslContextUtil;
 import oracle.nosql.driver.values.FieldValue;
 import oracle.nosql.driver.values.JsonUtils;
 import oracle.nosql.driver.values.MapValue;
 
-import io.netty.handler.ssl.OpenSslContextOption;
-import io.netty.handler.ssl.SslContextBuilder;
-import io.netty.handler.ssl.SslProvider;
-import io.netty.util.internal.logging.InternalLoggerFactory;
-import io.netty.util.internal.logging.JdkLoggerFactory;
 
 /**
  * The methods in this class require non-null arguments. Because they all
@@ -71,22 +63,18 @@ import io.netty.util.internal.logging.JdkLoggerFactory;
  */
 public class NoSQLHandleImpl implements NoSQLHandle {
 
-    /*
-     * The HTTP client. This is not final so that it can be nulled upon
-     * close.
-     */
-    private Client client;
+    private final Client client;
+    private volatile boolean closed;
 
     public NoSQLHandleImpl(NoSQLHandleConfig config) {
 
-        configNettyLogging();
         final Logger logger = getLogger(config);
 
         /*
-         * config SslContext first, on-prem authorization provider
+         * config SSLContext first, on-prem authorization provider
          * will reuse the context in NoSQLHandleConfig
          */
-        configSslContext(logger, config);
+        configSslContext(config);
         client = new Client(logger, config);
         try {
             /* configAuthProvider may use client */
@@ -115,45 +103,24 @@ public class NoSQLHandleImpl implements NoSQLHandle {
         return logger;
     }
 
-    /**
-     * Configures the logging of Netty library.
-     */
-    private void configNettyLogging() {
-        /*
-         * Configure default Netty logging using Jdk Logger.
-         */
-        InternalLoggerFactory.setDefaultFactory(JdkLoggerFactory.INSTANCE);
-    }
-
-    private void configSslContext(Logger logger, NoSQLHandleConfig config) {
-        if (config.getSslContext() != null) {
+    private void configSslContext(NoSQLHandleConfig config) {
+        if (config.getSslContext() != null ||
+            !"https".equalsIgnoreCase(config.getServiceURL().getProtocol())) {
             return;
         }
-        if (config.getServiceURL().getProtocol().equalsIgnoreCase("HTTPS")) {
-            try {
-                SslContextBuilder builder =
-                    NettySslContextUtil.newClientContextBuilder();
-                if (config.getSSLCipherSuites() != null) {
-                    builder.ciphers(config.getSSLCipherSuites());
-                }
-                if (config.getSSLProtocols() != null) {
-                    builder.protocols(config.getSSLProtocols());
-                }
-                String[] sslGroups = config.getSSLGroups();
-                if (sslGroups != null) {
-                    builder.sslProvider(SslProvider.OPENSSL);
-                    builder.option(OpenSslContextOption.GROUPS,
-                                   sslGroups);
-                    logFine(logger, "Using configured OpenSSL groups: " +
-                            String.join(", ", sslGroups));
-                }
-                builder.sessionTimeout(config.getSSLSessionTimeout());
-                builder.sessionCacheSize(config.getSSLSessionCacheSize());
-                config.setSslContext(builder.build());
-            } catch (SSLException se) {
-                throw new IllegalStateException(
-                    "Unable to start handle with SSL", se);
+        try {
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, null, null);
+            var sessions = context.getClientSessionContext();
+            if (config.getSSLSessionTimeout() > 0) {
+                sessions.setSessionTimeout(config.getSSLSessionTimeout());
             }
+            if (config.getSSLSessionCacheSize() > 0) {
+                sessions.setSessionCacheSize(config.getSSLSessionCacheSize());
+            }
+            config.setSslContext(context);
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("Unable to initialize TLS", e);
         }
     }
 
@@ -167,10 +134,7 @@ public class NoSQLHandleImpl implements NoSQLHandle {
             }
             if (stProvider.isSecure() &&
                 stProvider.getEndpoint() == null) {
-                stProvider.setEndpoint(getAuthEndpoint(config))
-                          .setSslContext(config.getSslContext())
-                          .setSslHandshakeTimeout(
-                              config.getSSLHandshakeTimeout());
+                stProvider.prepare(config);
             }
         } else if (ap instanceof OAuthAccessTokenProvider) {
             final OAuthAccessTokenProvider oatProvider =
@@ -190,14 +154,6 @@ public class NoSQLHandleImpl implements NoSQLHandle {
                 client.createAuthRefreshList();
             }
         }
-    }
-
-    private String getAuthEndpoint(NoSQLHandleConfig config) {
-        String endpoint = config.getServiceURL().toString();
-        if (endpoint.endsWith("/")) {
-            endpoint = endpoint.substring(0, endpoint.length() - 1);
-        }
-        return endpoint;
     }
 
     @Override
@@ -317,8 +273,8 @@ public class NoSQLHandleImpl implements NoSQLHandle {
     @Override
     synchronized public void close() {
         checkClient();
+        closed = true;
         client.shutdown();
-        client = null;
     }
 
     /**
@@ -448,7 +404,7 @@ public class NoSQLHandleImpl implements NoSQLHandle {
      * Ensure that the client exists and hasn't been closed;
      */
     private void checkClient() {
-        if (client == null) {
+        if (closed) {
             throw new IllegalStateException("NoSQLHandle has been closed");
         }
     }
@@ -458,7 +414,7 @@ public class NoSQLHandleImpl implements NoSQLHandle {
      * For testing use
      */
     public Client getClient() {
-        return client;
+        return closed ? null : client;
     }
 
     /**

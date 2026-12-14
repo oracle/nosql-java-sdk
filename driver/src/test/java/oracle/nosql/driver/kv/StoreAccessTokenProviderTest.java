@@ -9,11 +9,11 @@ package oracle.nosql.driver.kv;
 
 import static oracle.nosql.driver.util.HttpConstants.AUTHORIZATION;
 import static oracle.nosql.driver.util.HttpConstants.KV_SECURITY_PATH;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -30,9 +30,9 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 
-import org.junit.AfterClass;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 @SuppressWarnings("restriction")
 public class StoreAccessTokenProviderTest {
@@ -64,7 +64,7 @@ public class StoreAccessTokenProviderTest {
 
     private static HttpServer server;
 
-    @BeforeClass
+    @BeforeAll
     public static void staticSetUp() throws Exception {
 
         StoreAccessTokenProvider.disableSSLHook = true;
@@ -106,7 +106,7 @@ public class StoreAccessTokenProviderTest {
         });
     }
 
-    @AfterClass
+    @AfterAll
     public static void staticTearDown() throws Exception {
         StoreAccessTokenProvider.disableSSLHook = false;
         server.stop(0);

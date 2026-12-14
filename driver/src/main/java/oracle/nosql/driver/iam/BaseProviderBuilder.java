@@ -7,9 +7,9 @@
 
 package oracle.nosql.driver.iam;
 
+import static oracle.nosql.driver.iam.SessionKeyPairSupplier.JDKKeyPairSupplier;
 import static oracle.nosql.driver.iam.Utils.getIAMURL;
 import static oracle.nosql.driver.util.HttpConstants.AUTHORIZATION;
-import static oracle.nosql.driver.iam.SessionKeyPairSupplier.JDKKeyPairSupplier;
 
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -202,6 +202,9 @@ class BaseProviderBuilder<T extends BaseProviderBuilder<T>> {
      * when talking to IAM, if no endpoint has been configured already.
      */
     protected String autoDetectEndpointUsingMetadataUrl() {
+        if (region != null && federationEndpoint != null) {
+            return federationEndpoint;
+        }
         final String insRegion = getInstanceMetadata().getRegion();
         if (region == null) {
             region = Region.fromRegionId(insRegion);

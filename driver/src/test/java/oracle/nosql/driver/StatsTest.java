@@ -7,12 +7,12 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +22,9 @@ import oracle.nosql.driver.ops.PutResult;
 import oracle.nosql.driver.ops.TableLimits;
 import oracle.nosql.driver.values.MapValue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class StatsTest extends ProxyTestBase {
 
@@ -40,6 +42,7 @@ public class StatsTest extends ProxyTestBase {
             "sid INTEGER, id INTEGER, name STRING, longString STRING, " +
             "PRIMARY KEY(SHARD(sid), id))";
 
+    @BeforeEach
     @Override
     public void beforeTest() throws Exception {
         super.beforeTest();
@@ -79,6 +82,7 @@ public class StatsTest extends ProxyTestBase {
         config.setStatsEnableLog(enableLog);
     }
 
+    @AfterEach
     @Override
     public void afterTest() throws Exception {
         dropTable(TABLE_NAME);
@@ -591,7 +595,7 @@ public class StatsTest extends ProxyTestBase {
                 value.put("name", "name_" + i + "_" + j);
                 value.put("longString", longString);
                 PutResult res = handle.put(putRequest);
-                assertNotNull("Put failed", res.getVersion());
+                assertNotNull(res.getVersion(), "Put failed");
             }
         }
     }

@@ -13,9 +13,9 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -43,7 +43,7 @@ import oracle.nosql.driver.values.JsonOptions;
 import oracle.nosql.driver.values.MapValue;
 import oracle.nosql.driver.values.TimestampValue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Test I18N in the driver.
@@ -111,7 +111,7 @@ public class I18NTest extends ProxyTestBase {
                 .setTableName("users");
 
             PutResult putRes = handle.put(putRequest);
-            assertNotNull("Put failed", putRes.getVersion());
+            assertNotNull(putRes.getVersion(), "Put failed");
             assertWriteKB(putRes);
 
             /*   GET the row      */

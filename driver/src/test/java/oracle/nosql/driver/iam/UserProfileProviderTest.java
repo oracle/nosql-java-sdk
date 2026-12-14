@@ -7,8 +7,8 @@
 
 package oracle.nosql.driver.iam;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 import static oracle.nosql.driver.iam.OCIConfigFileReader.*;
 
 import java.io.File;
@@ -17,18 +17,18 @@ import java.util.Scanner;
 
 import oracle.nosql.driver.DriverTestBase;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class UserProfileProviderTest extends DriverTestBase {
 
-    @Before
+    @BeforeEach
     public void setUp() {
         clearTestDirectory();
     }
 
-    @After
+    @AfterEach
     public void tearDown() {
         clearTestDirectory();
     }

@@ -7,10 +7,15 @@
 
 package oracle.nosql.driver.iam;
 
-import io.netty.channel.Channel;
-import io.netty.channel.embedded.EmbeddedChannel;
-import io.netty.handler.codec.http.HttpRequest;
-import io.netty.handler.ssl.SslContext;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.net.URL;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Logger;
+import javax.net.ssl.SSLContext;
+
 import oracle.nosql.driver.AuthorizationProvider;
 import oracle.nosql.driver.DriverTestBase;
 import oracle.nosql.driver.InvalidAuthorizationException;
@@ -18,27 +23,19 @@ import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.SecurityInfoNotReadyException;
 import oracle.nosql.driver.http.Client;
 import oracle.nosql.driver.httpclient.HttpClient;
-import oracle.nosql.driver.httpclient.ResponseHandler;
 import oracle.nosql.driver.kv.AuthenticationException;
 import oracle.nosql.driver.kv.OAuthAccessTokenProvider;
 import oracle.nosql.driver.ops.GetRequest;
 import oracle.nosql.driver.ops.Request;
 import oracle.nosql.driver.values.MapValue;
-import org.junit.Before;
-import org.junit.Test;
 
-import java.net.URL;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.logging.Logger;
-
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class AuthRetryTest extends DriverTestBase {
     private TestHttpClient testHttpClient;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         testHttpClient = new TestHttpClient();
     }
@@ -176,7 +173,7 @@ public class AuthRetryTest extends DriverTestBase {
         @Override
         public HttpClient createHttpClient(URL url,
                                            NoSQLHandleConfig httpConfig,
-                                           SslContext sslCtx,
+                                           SSLContext sslCtx,
                                            Logger logger) {
             return testHttpClient;
         }
@@ -191,13 +188,12 @@ public class AuthRetryTest extends DriverTestBase {
         private OAuthFailure[] oauthFailures;
 
         public TestHttpClient() {
-            super("localhost", 8080, 1, 0, 0, 0, 0, null, 0, "test", null);
+            super(null, null, 0);
         }
 
         @Override
-        public void runRequest(HttpRequest request,
-                               ResponseHandler handler,
-                               Channel channel) {
+        public java.net.http.HttpResponse<byte[]> send(String method, String uri,
+                oracle.nosql.driver.HttpHeaders headers, byte[] body, int timeoutMs) {
             if (oauthFailures != null) {
                 final int index = execCount.getAndIncrement();
                 final OAuthFailure failure =
@@ -232,20 +228,6 @@ public class AuthRetryTest extends DriverTestBase {
             }
         }
 
-        @Override
-        public Channel getChannel(int timeoutMs) {
-            /*
-             * Utilize Netty's EmbeddedChannel to create a mock channel that
-             * remains active, enabling the request execution to proceed with
-             * a valid channel for error simulation purposes.
-             */
-            return new EmbeddedChannel() {
-                @Override
-                public boolean isActive() {
-                    return true;
-                }
-            };
-        }
     }
 
     private static class TestOAuthProvider extends OAuthAccessTokenProvider {

@@ -13,7 +13,7 @@ import java.util.logging.Logger;
 
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.StatsControl;
-import oracle.nosql.driver.httpclient.HttpClient;
+import java.util.concurrent.atomic.AtomicInteger;
 import oracle.nosql.driver.ops.QueryRequest;
 import oracle.nosql.driver.ops.Request;
 
@@ -25,16 +25,16 @@ public class StatsControlImpl
     private boolean prettyPrint;
 
     private Logger logger;
-    private HttpClient httpClient;    /* required for connections */
+    private final AtomicInteger activeRequests;
     private String id = Integer.toHexString(UUID.randomUUID().hashCode());
     private StatsHandler statsHandler;
     private boolean enableCollection = false;
     private Stats stats;
 
     StatsControlImpl(NoSQLHandleConfig config, Logger logger,
-        HttpClient httpClient, boolean rateLimitingEnabled) {
+        AtomicInteger activeRequests, boolean rateLimitingEnabled) {
         this.logger = logger;
-        this.httpClient = httpClient;
+        this.activeRequests = activeRequests;
 
         this.interval = config.getStatsInterval();
         this.profile = config.getStatsProfile();
@@ -138,7 +138,7 @@ public class StatsControlImpl
         int reqSize, int resSize) {
         if (stats != null && enableCollection) {
             stats.observe(kvRequest, false,
-                httpClient.getAcquiredChannelCount(),
+                activeRequests.get(),
                 reqSize, resSize, networkLatency);
         }
     }
@@ -146,7 +146,7 @@ public class StatsControlImpl
     void observeError(Request kvRequest) {
         if (stats != null && enableCollection) {
             stats.observeError(kvRequest,
-                httpClient.getAcquiredChannelCount());
+                activeRequests.get());
         }
     }
 

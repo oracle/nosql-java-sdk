@@ -8,13 +8,13 @@
 package oracle.nosql.driver;
 
 import static oracle.nosql.driver.util.BinaryProtocol.V4;
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.net.URL;
 import java.sql.Timestamp;
@@ -68,7 +68,7 @@ import oracle.nosql.driver.values.MapValue;
 import oracle.nosql.driver.values.NullValue;
 import oracle.nosql.driver.values.StringValue;
 import oracle.nosql.driver.values.TimestampValue;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class BasicTest extends ProxyTestBase {
 
@@ -270,13 +270,13 @@ public class BasicTest extends ProxyTestBase {
 
 
         PutResult res = handle.put(putRequest);
-        assertNotNull("Put failed", res.getVersion());
+        assertNotNull(res.getVersion(), "Put failed");
         int origRead = res.getReadKB();
         int origWrite = res.getWriteKB();
         assertEquals(1, origWrite);
         assertEquals(0, origRead);
-        assertNull("Not expecting previous version", res.getExistingVersion());
-        assertNull("Not expecting previous value", res.getExistingValue());
+        assertNull(res.getExistingVersion(), "Not expecting previous version");
+        assertNull(res.getExistingValue(), "Not expecting previous value");
         if (checkKVVersion(26, 1, 1)) {
             assertEquals(0, res.getExistingCreationTime());
         }
@@ -292,8 +292,8 @@ public class BasicTest extends ProxyTestBase {
         int newWrite = res.getWriteKB();
         assertEquals(2*origWrite, newWrite);
         assertEquals(0, newRead);
-        assertNull("Not expecting previous version", res.getExistingVersion());
-        assertNull("Not expecting previous value", res.getExistingValue());
+        assertNull(res.getExistingVersion(), "Not expecting previous version");
+        assertNull(res.getExistingValue(), "Not expecting previous value");
         if (checkKVVersion(26, 1, 1)) {
             assertEquals(0, res.getExistingCreationTime());
         }
@@ -308,17 +308,17 @@ public class BasicTest extends ProxyTestBase {
         /* If proxy serial version <= V4,put success does not return row */
         if (proxySerialVersion <= V4) {
             assertEquals(0, newRead);
-            assertNull("Not expecting previous version", res.getExistingVersion());
-            assertNull("Not expecting previous value", res.getExistingValue());
+            assertNull(res.getExistingVersion(), "Not expecting previous version");
+            assertNull(res.getExistingValue(), "Not expecting previous value");
             if (checkKVVersion(26, 1, 1)) {
                 assertEquals(0, res.getExistingCreationTime());
             }
             assertEquals(0, res.getExistingModificationTime());
         } else {
             assertEquals(1, newRead);
-            assertNotNull("Expecting previous version",
-                res.getExistingVersion());
-            assertNotNull("Expecting previous value", res.getExistingValue());
+            assertNotNull(res.getExistingVersion(),
+                "Expecting previous version");
+            assertNotNull(res.getExistingValue(), "Expecting previous value");
             if (checkKVVersion(26, 1, 1)) {
                 assertTrue(res.getExistingCreationTime() != 0);
             }
@@ -328,7 +328,7 @@ public class BasicTest extends ProxyTestBase {
         /* make it ifAbsent and verify read and write consumption */
         putRequest.setOption(PutRequest.Option.IfAbsent);
         res = handle.put(putRequest);
-        assertNull("Put should have failed", res.getVersion());
+        assertNull(res.getVersion(), "Put should have failed");
         /* use read units because in a write, readKB != readUnits */
         newRead = res.getReadUnits();
         newWrite = res.getWriteKB();
@@ -338,9 +338,9 @@ public class BasicTest extends ProxyTestBase {
          */
         assertEquals(0, newWrite);
         assertEquals(1 + origWrite, newRead);
-        assertNotNull("Expecting previous version",
-                res.getExistingVersion());
-        assertNotNull("Expecting previous value", res.getExistingValue());
+        assertNotNull(res.getExistingVersion(),
+                "Expecting previous version");
+        assertNotNull(res.getExistingValue(), "Expecting previous value");
         if (checkKVVersion(26, 1, 1)) {
             assertTrue(res.getExistingCreationTime() != 0);
         }
@@ -584,7 +584,7 @@ public class BasicTest extends ProxyTestBase {
                     .setTimeout(10000);
 
                 PutResult res = handle.put(putRequest);
-                assertNotNull("Put failed", res.getVersion());
+                assertNotNull(res.getVersion(), "Put failed");
                 assertWriteKB(res);
 
                 /* GET */
@@ -594,7 +594,7 @@ public class BasicTest extends ProxyTestBase {
                     .setTimeout(10000);
 
                 GetResult res1 = handle.get(getRequest);
-                assertNotNull("Get failed", res1.getJsonValue());
+                assertNotNull(res1.getJsonValue(), "Get failed");
             }
         } catch (Exception e) {
             fail("Exception: " + e);
@@ -1765,9 +1765,9 @@ public class BasicTest extends ProxyTestBase {
                                 boolean modTimeRecent,
                                 int recordKB) {
         if (shouldSucceed) {
-            assertNotNull("Put should succeed", result.getVersion());
+            assertNotNull(result.getVersion(), "Put should succeed");
         } else {
-            assertNull("Put should fail", result.getVersion());
+            assertNull(result.getVersion(), "Put should fail");
         }
         checkExistingValueVersion(request, result, shouldSucceed, rowPresent,
                                   expPrevValue, expPrevVersion);
@@ -1787,8 +1787,8 @@ public class BasicTest extends ProxyTestBase {
                                    boolean modTimeRecent,
                                    int recordKB) {
 
-        assertEquals("Delete should " + (shouldSucceed ? "succeed" : " fail"),
-                     shouldSucceed, result.getSuccess());
+        assertEquals(shouldSucceed, result.getSuccess(),
+                     "Delete should " + (shouldSucceed ? "succeed" : " fail"));
         checkExistingValueVersion(request, result, shouldSucceed, rowPresent,
                                   expPrevValue, expPrevVersion);
         if (checkKVVersion(26, 1, 1)) {
@@ -1808,20 +1808,20 @@ public class BasicTest extends ProxyTestBase {
 
         if (rowPresent) {
             if (expValue != null) {
-                assertEquals("Unexpected value", expValue, result.getValue());
+                assertEquals(expValue, result.getValue(), "Unexpected value");
             } else {
-                assertNotNull("Unexpected value", expValue);
+                assertNotNull(expValue, "Unexpected value");
             }
             if (expVersion != null) {
-                assertArrayEquals("Unexpected version",
-                                  expVersion.getBytes(),
-                                  result.getVersion().getBytes());
+                assertArrayEquals(expVersion.getBytes(),
+                                  result.getVersion().getBytes(),
+                                  "Unexpected version");
             } else {
-                assertNotNull("Unexpected version", result.getVersion());
+                assertNotNull(result.getVersion(), "Unexpected version");
             }
         } else {
-            assertNull("Unexpected value", expValue);
-            assertNull("Unexpected version", result.getVersion());
+            assertNull(expValue, "Unexpected value");
+            assertNull(result.getVersion(), "Unexpected version");
         }
         if (checkKVVersion(26, 1, 1)) {
             checkRecentTime(result.getCreationTime(), modTimeRecent);
@@ -1838,25 +1838,25 @@ public class BasicTest extends ProxyTestBase {
 
         boolean hasReturnRow = rowPresent;
         if (hasReturnRow) {
-            assertNotNull("PrevValue should be non-null",
-                          result.getExistingValueInternal());
+            assertNotNull(result.getExistingValueInternal(),
+                          "PrevValue should be non-null");
             if (expPrevValue != null) {
-                assertEquals("Unexpected PrevValue",
-                    expPrevValue, result.getExistingValueInternal());
+                assertEquals(expPrevValue,
+                    result.getExistingValueInternal(), "Unexpected PrevValue");
             }
-            assertNotNull("PrevVersion should be non-null",
-                          result.getExistingVersionInternal());
+            assertNotNull(result.getExistingVersionInternal(),
+                          "PrevVersion should be non-null");
             if (expPrevVersion != null) {
                 assertNotNull(result.getExistingVersionInternal());
-                assertArrayEquals("Unexpected PrevVersion",
-                          expPrevVersion.getBytes(),
-                          result.getExistingVersionInternal().getBytes());
+                assertArrayEquals(expPrevVersion.getBytes(),
+                          result.getExistingVersionInternal().getBytes(),
+                          "Unexpected PrevVersion");
             }
         } else {
-            assertNull("PrevValue should be null",
-                       result.getExistingValueInternal());
-            assertNull("PrevVersion should be null",
-                       result.getExistingVersionInternal());
+            assertNull(result.getExistingValueInternal(),
+                       "PrevValue should be null");
+            assertNull(result.getExistingVersionInternal(),
+                       "PrevVersion should be null");
         }
     }
 

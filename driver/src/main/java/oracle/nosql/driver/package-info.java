@@ -58,26 +58,9 @@
  *
  * <p><strong>Configuration and Multi-threaded Applications</strong></p>
  * <p>
- * High performance multi-threaded applications may benefit from using
- * some non-default configuration options related to how threads and
- * connections are managed by the networking implementation (Netty).
- * <p>
- * There is a method on {@link NoSQLHandleConfig} that relates to threads
- * and connections. If your application isn't getting the performance
- * expected it can be tuned. There is no single answer to what is best.
- * It is best to experiment with different values and observe the behavior.
- * <ol>
- * <li> {@link NoSQLHandleConfig#setNumThreads}. This is the number
- * threads that the implementation uses to handle connections. By default it
- * is set to the number of available CPUs * 2. This is the Netty default.
- * Unless your application has high latency operations this should be
- * sufficient.
- *  </li>
- * </ol>
- * When tuning multi-threaded applications it's important to remember that
- * it's possible to have too many threads and that more threads does not
- * automatically equal more performance. The optimal number depends on
- * request latency and other I/O performed. It is best to experiment.
+ * Share a handle across virtual threads and use a separate request object for
+ * each concurrent operation. Calls wait for I/O on the calling thread.
+ * The JDK HTTP client manages connections for the lifetime of the handle.
  *
  * <p><strong><a id="Logging">Logging in the SDK</a></strong></p>
  * <p>
@@ -104,7 +87,7 @@
  * </li>
  * </ol>
  * Here is an example of a logging properties file that will log
- * both the SDK and the underlying Netty networking at level FINE. It will
+ * the SDK at level FINE. It will
  * log to both the console and a local file called "driver.log."
  * <pre>
 handlers=java.util.logging.FileHandler,java.util.logging.ConsoleHandler
@@ -125,7 +108,6 @@ java.util.logging.SimpleFormatter.format=%1$tF %1$tT %4$-7s %5$s %n
 
 # Level can be SEVERE, WARNING, INFO, FINE, ALL, OFF
 oracle.nosql.level=FINE
-io.netty.level=FINE
  * </pre>
  *
  * <p><strong>Logging internal SDK statistics</strong></p>

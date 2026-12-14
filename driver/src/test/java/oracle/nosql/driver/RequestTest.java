@@ -7,9 +7,9 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 
@@ -22,7 +22,7 @@ import oracle.nosql.driver.ops.SystemRequest;
 import oracle.nosql.driver.ops.SystemResult;
 import oracle.nosql.driver.query.QueryDriver;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 public class RequestTest {
 
@@ -38,16 +38,16 @@ public class RequestTest {
     }
 
     @Test
-    public void testPutRetryDependsOnOption() {
+    public void testPutTransportRetryRequiresExplicitOptIn() {
         PutRequest request = new PutRequest();
         assertFalse(request.shouldRetry());
         assertFalse(request.setReturnRow(true).shouldRetry());
         assertTrue(request.setIsIdempotent(true).shouldRetry());
         assertFalse(request.setIsIdempotent(false).shouldRetry());
-        assertTrue(request.setOption(PutRequest.Option.IfPresent).shouldRetry());
-        assertTrue(request.setOption(PutRequest.Option.IfAbsent).shouldRetry());
+        assertFalse(request.setOption(PutRequest.Option.IfPresent).shouldRetry());
+        assertFalse(request.setOption(PutRequest.Option.IfAbsent).shouldRetry());
         assertFalse(request.setOption(null).shouldRetry());
-        assertTrue(request.setMatchVersion(Version.createVersion(new byte[]{1}))
+        assertFalse(request.setMatchVersion(Version.createVersion(new byte[]{1}))
                           .shouldRetry());
     }
 

@@ -11,7 +11,6 @@ import static oracle.nosql.driver.util.CheckNull.requireNonNull;
 
 import java.math.BigDecimal;
 
-import com.fasterxml.jackson.core.io.CharTypes;
 
 import oracle.nosql.driver.util.SizeOf;
 
@@ -97,7 +96,7 @@ public class StringValue extends FieldValue {
     public String toJson(JsonOptions options) {
         StringBuilder sb = new StringBuilder();
         sb.append("\"");
-        CharTypes.appendQuoted(sb, value);
+        JsonUtils.appendQuoted(sb, value);
         sb.append("\"");
         return sb.toString();
     }

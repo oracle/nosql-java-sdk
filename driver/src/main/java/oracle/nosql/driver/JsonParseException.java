@@ -9,8 +9,6 @@ package oracle.nosql.driver;
 
 import java.io.IOException;
 
-import com.fasterxml.jackson.core.JsonLocation;
-
 /**
  * An exception indicating a problem parsing JSON. This exception encapsulates
  * both illegal JSON as well as {@link IOException} errors during parsing. If
@@ -18,12 +16,20 @@ import com.fasterxml.jackson.core.JsonLocation;
  */
 public class JsonParseException extends NoSQLException {
 
+    /** Position of a parsed token. Byte offsets are available for byte streams. */
+    public record Location(int line, int column, long byteOffset)
+        implements java.io.Serializable {
+        public int getLineNr() { return line; }
+        public int getColumnNr() { return column; }
+        public long getByteOffset() { return byteOffset; }
+    }
+
     private static final long serialVersionUID = 1L;
 
     /**
      * @hidden
      */
-    private JsonLocation location;
+    private Location location;
 
     /**
      * internal use only
@@ -40,7 +46,7 @@ public class JsonParseException extends NoSQLException {
      * @param location the exception location in the input
      * @hidden
      */
-    public JsonParseException(String msg, JsonLocation location) {
+    public JsonParseException(String msg, Location location) {
         super(msg);
         this.location = location;
     }
@@ -52,8 +58,8 @@ public class JsonParseException extends NoSQLException {
      * @return the column, or -1
      */
     public int getColumn() {
-        if (location != null && location != JsonLocation.NA) {
-            return location.getColumnNr();
+        if (location != null) {
+            return location.column();
         }
         return -1;
     }
@@ -65,8 +71,8 @@ public class JsonParseException extends NoSQLException {
      * @return the line, or -1
      */
     public int getLine() {
-        if (location != null && location != JsonLocation.NA) {
-            return location.getLineNr();
+        if (location != null) {
+            return location.line();
         }
         return -1;
     }
@@ -85,7 +91,7 @@ public class JsonParseException extends NoSQLException {
      * @return the location of the exception in the input
      * @hidden
      */
-    public JsonLocation getLocation() {
+    public Location getLocation() {
         return location;
     }
 

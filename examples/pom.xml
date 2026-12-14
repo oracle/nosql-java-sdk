@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>com.oracle.nosql.sdk</groupId>
-  <version>5.4.25</version>
+  <version>6.0.1</version>
   <artifactId>nosql-java-sdk-examples</artifactId>
   <name>Oracle NoSQL Database Java Examples</name>
   <description>Java examples for Oracle NoSQL Database</description>
@@ -12,7 +12,7 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <maven.compiler.release>11</maven.compiler.release>
+    <maven.compiler.release>27</maven.compiler.release>
     <!-- don't install, test, or deploy example jar -->
     <maven.install.skip>true</maven.install.skip>
     <maven.deploy.skip>true</maven.deploy.skip>
@@ -24,7 +24,7 @@
     <dependency>
       <groupId>com.oracle.nosql.sdk</groupId>
       <artifactId>nosqldriver</artifactId>
-      <version>5.4.25</version>
+      <version>6.0.1</version>
     </dependency>
   </dependencies>
 
@@ -36,7 +36,7 @@
         <version>3.11.0</version>
         <configuration>
           <fork>true</fork>
-          <release>11</release>
+          <release>${maven.compiler.release}</release>
           <showDeprecation>true</showDeprecation>
           <showWarnings>true</showWarnings>
           <!--  <compilerArgument>-Xlint:all</compilerArgument>  -->

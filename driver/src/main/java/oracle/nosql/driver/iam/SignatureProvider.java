@@ -11,8 +11,8 @@ import static oracle.nosql.driver.iam.Utils.HEADER_DELIMITER;
 import static oracle.nosql.driver.iam.Utils.RSA;
 import static oracle.nosql.driver.iam.Utils.SIGNATURE_HEADER_FORMAT;
 import static oracle.nosql.driver.iam.Utils.SINGATURE_VERSION;
-import static oracle.nosql.driver.iam.Utils.createFormatter;
 import static oracle.nosql.driver.iam.Utils.computeBodySHA256;
+import static oracle.nosql.driver.iam.Utils.createFormatter;
 import static oracle.nosql.driver.iam.Utils.sign;
 import static oracle.nosql.driver.util.HttpConstants.*;
 
@@ -30,14 +30,13 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import oracle.nosql.driver.AuthorizationProvider;
+import oracle.nosql.driver.HttpHeaders;
 import oracle.nosql.driver.NoSQLHandleConfig;
-import oracle.nosql.driver.Region;
 import oracle.nosql.driver.Region.RegionProvider;
+import oracle.nosql.driver.Region;
 import oracle.nosql.driver.SecurityInfoNotReadyException;
 import oracle.nosql.driver.iam.SecurityTokenSupplier.SecurityTokenBasedProvider;
 import oracle.nosql.driver.ops.Request;
-
-import io.netty.handler.codec.http.HttpHeaders;
 
 /**
  * Cloud service only.
@@ -967,7 +966,7 @@ public class SignatureProvider
             throw new IllegalArgumentException(
                 "Must set service URL first");
         }
-        this.serviceHost = serviceURL.getHost();
+        this.serviceHost = oracle.nosql.driver.util.HttpConstants.hostHeader(serviceURL);
 
         /*
          * pass SSL related configuration to its SecurityTokenSupplier
@@ -1275,7 +1274,10 @@ public class SignatureProvider
                     lastException = se;
                     try {
                         Thread.sleep(DELAY_MS);
-                    } catch (InterruptedException ie) {}
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
                     continue;
                 } catch (Exception e) {
                     lastException = e;

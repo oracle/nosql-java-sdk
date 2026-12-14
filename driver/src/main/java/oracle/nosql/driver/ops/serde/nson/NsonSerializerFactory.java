@@ -37,8 +37,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import oracle.nosql.driver.Consistency;
 import oracle.nosql.driver.DefinedTags;
 import oracle.nosql.driver.Durability;
@@ -105,7 +103,7 @@ import oracle.nosql.driver.query.VirtualScan.TableResumeInfo;
 import oracle.nosql.driver.util.BinaryProtocol.OpCode;
 import oracle.nosql.driver.util.ByteInputStream;
 import oracle.nosql.driver.util.ByteOutputStream;
-import oracle.nosql.driver.util.NettyByteInputStream;
+import oracle.nosql.driver.util.ArrayByteInputStream;
 import oracle.nosql.driver.values.ArrayValue;
 import oracle.nosql.driver.values.FieldValue;
 import oracle.nosql.driver.values.MapValue;
@@ -1321,8 +1319,7 @@ public class NsonSerializerFactory implements SerializerFactory {
 
         private static void readPhase1Results(byte[] arr, QueryResult result)
             throws IOException {
-            ByteBuf buf = Unpooled.wrappedBuffer(arr);
-            ByteInputStream bis = new NettyByteInputStream(buf);
+            ByteInputStream bis = new ArrayByteInputStream(arr);
             result.setIsInPhase1(bis.readBoolean());
             int[] pids = Nson.readIntArray(bis);
             if (pids != null) {
@@ -1342,8 +1339,7 @@ public class NsonSerializerFactory implements SerializerFactory {
             if (arr == null || arr.length == 0) {
                 return null;
             }
-            ByteBuf buf = Unpooled.wrappedBuffer(arr);
-            ByteInputStream bis = new NettyByteInputStream(buf);
+            ByteInputStream bis = new ArrayByteInputStream(arr);
             DriverPlanInfo dpi = new DriverPlanInfo();
             dpi.driverQueryPlan = PlanIter.deserializeIter(bis, queryVersion);
             if (dpi.driverQueryPlan == null) {

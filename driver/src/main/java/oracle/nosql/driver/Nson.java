@@ -16,8 +16,8 @@ import java.util.Stack;
 
 import oracle.nosql.driver.util.ByteInputStream;
 import oracle.nosql.driver.util.ByteOutputStream;
-import oracle.nosql.driver.util.NettyByteInputStream;
-import oracle.nosql.driver.util.NettyByteOutputStream;
+import oracle.nosql.driver.util.ArrayByteInputStream;
+import oracle.nosql.driver.util.ArrayByteOutputStream;
 import oracle.nosql.driver.util.SerializationUtil;
 import oracle.nosql.driver.values.FieldValue;
 import oracle.nosql.driver.values.FieldValueCreator;
@@ -289,7 +289,7 @@ public class Nson {
     public static int getSerializedSize(FieldValue value) {
 
         try (ByteOutputStream out =
-             NettyByteOutputStream.createNettyByteOutputStream()) {
+             new ArrayByteOutputStream()) {
             writeFieldValue(out, value);
             int ret = out.getOffset();
             return ret;
@@ -440,8 +440,8 @@ public class Nson {
             (options != null && options.getPrettyPrint()) ?
                 new JsonPrettySerializer(options) :
                 new JsonSerializer(options);
-        try (NettyByteInputStream bis =
-             NettyByteInputStream.createFromBytes(nson)) {
+        try (ArrayByteInputStream bis =
+             new ArrayByteInputStream(nson)) {
             Nson.generateEventsFromNson(jsonSerializer, bis, false);
         } catch (IOException ioe) {
             throw new IllegalArgumentException(

@@ -8,11 +8,11 @@
 package oracle.nosql.driver;
 
 import static oracle.nosql.driver.util.BinaryProtocol.BATCH_OP_NUMBER_LIMIT;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.HashSet;
 import java.util.List;
@@ -41,8 +41,9 @@ import oracle.nosql.driver.values.ArrayValue;
 import oracle.nosql.driver.values.FieldValue;
 import oracle.nosql.driver.values.MapValue;
 
-import org.junit.After;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Test features that are supported on-premises only at this time:
@@ -55,6 +56,7 @@ public class OnPremiseTest extends ProxyTestBase {
     HashSet<String> existingUsers;
     HashSet<String> existingNamespaces;
 
+    @BeforeEach
     @Override
     public void beforeTest() throws Exception {
         super.beforeTest();
@@ -84,7 +86,7 @@ public class OnPremiseTest extends ProxyTestBase {
     /**
      * clean up tables and close handle
      */
-    @After
+    @AfterEach
     public void afterTest() throws Exception {
 
         if (handle != null) {
@@ -482,12 +484,12 @@ public class OnPremiseTest extends ProxyTestBase {
             value.put("id", i);
             preq.setTableName(parentName).setValue(value);
             PutResult pres = handle.put(preq);
-            assertNotNull("Parent put failed", pres.getVersion());
+            assertNotNull(pres.getVersion(), "Parent put failed");
             for (int j = 0; j < numChild; j++) {
                 value.put("cid", j); // ignored in parent
                 preq.setTableName(childName).setValue(value);
                 pres = handle.put(preq);
-                assertNotNull("Child put failed", pres.getVersion());
+                assertNotNull(pres.getVersion(), "Child put failed");
                 assertNoUnits(pres);
             }
         }
@@ -603,13 +605,13 @@ public class OnPremiseTest extends ProxyTestBase {
             value.put("salary", i*1000);
             preq.setTableName(parentName).setValue(value);
             PutResult pres = handle.put(preq);
-            assertNotNull("Parent put failed", pres.getVersion());
+            assertNotNull(pres.getVersion(), "Parent put failed");
             for (int j = 0; j < numChild; j++) {
                 value.put("cid", j);
                 value.put("cname", "cname" + j);
                 preq.setTableName(childName).setValue(value);
                 pres = handle.put(preq);
-                assertNotNull("Child put failed", pres.getVersion());
+                assertNotNull(pres.getVersion(), "Child put failed");
                 assertNoUnits(pres);
             }
         }

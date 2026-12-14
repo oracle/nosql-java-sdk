@@ -5,6 +5,13 @@
  *  https://oss.oracle.com/licenses/upl/
  */
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import oracle.nosql.driver.Consistency;
 import oracle.nosql.driver.NoSQLHandle;
 import oracle.nosql.driver.NoSQLHandleConfig;
 import oracle.nosql.driver.NoSQLHandleFactory;
@@ -26,6 +33,7 @@ import oracle.nosql.driver.values.MapValue;
  * - put a row using put
  * - put a row using an insert query
  * - get a row
+ * - read several rows concurrently on virtual threads using one handle
  * - query a table
  * - delete a row
  * - drop the table
@@ -157,18 +165,6 @@ public class BasicTableExample {
             }
 
             /*
-             * GET the row put via query
-             */
-            key = new MapValue().put("cookie_id", 106);
-
-            getRequest = new GetRequest()
-                .setKey(key)
-                .setTableName(tableName);
-            getRes = handle.get(getRequest);
-            System.out.println("Got row inserted by query: " +
-                               getRes.getValue());
-
-            /*
              * PUT another row using JSON to enter the entire value
              */
 
@@ -183,17 +179,7 @@ public class BasicTableExample {
             handle.put(putRequest);
             System.out.println("Put row from json: " + jsonString);
 
-            /*
-             * GET the second row
-             */
-            key = new MapValue().put("cookie_id", 456);
-
-            getRequest = new GetRequest()
-                .setKey(key)
-                .setTableName(tableName);
-            getRes = handle.get(getRequest);
-            System.out.println("Got row inserted as JSON: " +
-                               getRes.getValue());
+            readRowsConcurrently(handle, tableName, List.of(123L, 106L, 456L));
 
             /*
              * QUERY the table. The table name is inferred from the
@@ -215,6 +201,7 @@ public class BasicTableExample {
             /*
              * DELETE a row
              */
+            key = new MapValue().put("cookie_id", 456);
             DeleteRequest delRequest = new DeleteRequest()
                 .setKey(key)
                 .setTableName(tableName);
@@ -235,6 +222,26 @@ public class BasicTableExample {
 
         } catch (Exception e) {
             System.err.println("Problem seen: " + e);
+        }
+    }
+
+    private static void readRowsConcurrently(NoSQLHandle handle, String tableName,
+                                             List<Long> cookieIds)
+        throws InterruptedException, ExecutionException {
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<GetResult>> reads = new ArrayList<>();
+            for (long cookieId : cookieIds) {
+                // Each task owns its request and shares the caller's handle.
+                reads.add(executor.submit(() -> handle.get(new GetRequest()
+                    .setTableName(tableName)
+                    .setKey(new MapValue().put("cookie_id", cookieId))
+                    .setConsistency(Consistency.ABSOLUTE))));
+            }
+            // All reads have been submitted. Print results in input order.
+            for (var read : reads) {
+                System.out.println("Virtual-thread read: " + read.get().getValue());
+            }
         }
     }
 }

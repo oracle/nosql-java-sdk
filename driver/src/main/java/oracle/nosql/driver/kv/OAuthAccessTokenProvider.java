@@ -19,13 +19,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
+import javax.net.ssl.SSLContext;
 
-import io.netty.handler.codec.http.DefaultHttpHeaders;
-import io.netty.handler.codec.http.HttpHeaders;
-import io.netty.handler.codec.http.HttpResponseStatus;
-import io.netty.handler.codec.http.HttpStatusClass;
-import io.netty.handler.ssl.SslContext;
 import oracle.nosql.driver.AuthorizationProvider;
+import oracle.nosql.driver.HttpHeaders;
 import oracle.nosql.driver.InvalidAuthorizationException;
 import oracle.nosql.driver.NoSQLException;
 import oracle.nosql.driver.NoSQLHandleConfig;
@@ -33,8 +30,8 @@ import oracle.nosql.driver.RequestTimeoutException;
 import oracle.nosql.driver.SystemException;
 import oracle.nosql.driver.httpclient.HttpClient;
 import oracle.nosql.driver.ops.Request;
-import oracle.nosql.driver.util.HttpRequestUtil;
 import oracle.nosql.driver.util.HttpRequestUtil.HttpResponse;
+import oracle.nosql.driver.util.HttpRequestUtil;
 import oracle.nosql.driver.values.FieldValue;
 import oracle.nosql.driver.values.JsonUtils;
 import oracle.nosql.driver.values.MapValue;
@@ -112,16 +109,6 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
     private volatile boolean autoRenew = true;
 
     /*
-     * Host name of the proxy machine which host the login service
-     */
-    private String loginHost;
-
-    /*
-     * Port number of the proxy machine which host the login service
-     */
-    private int loginPort;
-
-    /*
      * Endpoint to reach the authenticating entity (Proxy)
      */
     private String endpoint;
@@ -137,9 +124,9 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
     private final AtomicBoolean isClosed = new AtomicBoolean(false);
 
     /*
-     *  SslContext used by http client
+     *  SSLContext used by http client
      */
-    private SslContext sslContext;
+    private SSLContext sslContext;
 
     /*
      * SSL handshake timeout in milliseconds;
@@ -176,9 +163,7 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
      * Creates a provider with automatic re-login enabled.
      */
     public OAuthAccessTokenProvider() {
-        loginHost = null;
         endpoint = null;
-        loginPort = 0;
         logger = null;
         scheduler = new ScheduledThreadPoolExecutor(1, r -> {
             Thread t = new Thread(r, "OAuthTokenRefresher");
@@ -241,12 +226,12 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
             /*
              * login fail
              */
-            if(HttpStatusClass.SERVER_ERROR.contains(response.getStatusCode())) {
+            if(response.getStatusCode() / 100 == 5) {
                 throw new SystemException(
                     "OAuth login failed with HTTP status " +
                     response.getStatusCode());
             }
-            if (response.getStatusCode() != HttpResponseStatus.OK.code()) {
+            if (response.getStatusCode() != 200) {
                 throw new InvalidAuthorizationException(
                     "OAuth login failed with HTTP status " +
                     response.getStatusCode());
@@ -383,7 +368,7 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
         try {
             final HttpResponse response =
                 sendRequest(logoutAuth, LOGOUT_SERVICE, timeoutMs);
-            if (response.getStatusCode() != HttpResponseStatus.OK.code() &&
+            if (response.getStatusCode() != 200 &&
                 logger != null) {
                 logger.info("Failed to logout OAuth session, HTTP status " +
                             response.getStatusCode());
@@ -480,7 +465,7 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
     }
 
     private void logoutLoginResponse(HttpResponse response, int timeoutMs) {
-        if (response.getStatusCode() != HttpResponseStatus.OK.code()) {
+        if (response.getStatusCode() != 200) {
             return;
         }
         try {
@@ -646,12 +631,8 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
             throw new IllegalArgumentException(
                 "OAuthAccessTokenProvider requires use of https");
         }
-        final String newLoginHost = url.getHost();
-        final int newLoginPort = url.getPort();
 
         this.endpoint = endpoint;
-        this.loginHost = newLoginHost;
-        this.loginPort = newLoginPort;
         return this;
     }
 
@@ -701,7 +682,7 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
      * @param sslCtx the context
      * @return this
      */
-    public OAuthAccessTokenProvider setSslContext(SslContext sslCtx) {
+    public OAuthAccessTokenProvider setSslContext(SSLContext sslCtx) {
         this.sslContext = sslCtx;
         return this;
     }
@@ -762,25 +743,18 @@ public abstract class OAuthAccessTokenProvider implements AuthorizationProvider 
                 throw new IllegalStateException(
                     "OAuthAccessTokenProvider requires an SSL context");
             }
-            final HttpHeaders headers = new DefaultHttpHeaders();
+            final HttpHeaders headers = new HttpHeaders();
             headers.set(AUTHORIZATION, authHeader);
-            client = HttpClient.createMinimalClient
-                (loginHost,
-                 loginPort,
-                 !disableSSLHook ? sslContext : null,
-                 sslHandshakeTimeoutMs,
-                 serviceName,
-                 null);
-            if (handleConfig != null &&
-                handleConfig.getProxyHost() != null) {
-                client.configureProxy(handleConfig);
-            }
+            client = new HttpClient(handleConfig, disableSSLHook ? null : sslContext,
+                                    sslHandshakeTimeoutMs);
             if (timeoutMs == 0) {
                 timeoutMs = HTTP_TIMEOUT_MS;
             }
             return HttpRequestUtil.doGetRequestOnce(
                 client,
-                NoSQLHandleConfig.createURL(endpoint, basePath + serviceName)
+                NoSQLHandleConfig.createURL(disableSSLHook ?
+                    endpoint.replaceFirst("(?i)^https:", "http:") : endpoint,
+                    basePath + serviceName)
                 .toString(),
                 headers, timeoutMs, null);
         } finally {

@@ -11,7 +11,6 @@ import static oracle.nosql.driver.util.CheckNull.requireNonNull;
 
 import java.util.Arrays;
 
-import com.fasterxml.jackson.core.Base64Variants;
 
 import oracle.nosql.driver.util.SizeOf;
 
@@ -120,7 +119,7 @@ public class BinaryValue extends FieldValue {
         requireNonNull(buffer,
                        "BinaryValue.encodeBase64: buffer must be non-null");
 
-        return Base64Variants.getDefaultVariant().encode(buffer);
+        return java.util.Base64.getEncoder().encodeToString(buffer);
     }
 
     /**
@@ -138,7 +137,28 @@ public class BinaryValue extends FieldValue {
         requireNonNull(binString,
                        "BinaryValue.decodeBase64: binString must be non-null");
 
-        return Base64Variants.getDefaultVariant().decode(binString);
+        // Whitespace between four-character groups is valid in MIME Base64.
+        StringBuilder compact = null;
+        for (int i = 0; i < binString.length(); i++) {
+            char ch = binString.charAt(i);
+            if (ch <= ' ') {
+                if (compact == null) {
+                    compact = new StringBuilder(binString.substring(0, i));
+                }
+                if (compact.length() % 4 != 0) {
+                    throw new IllegalArgumentException("Whitespace within Base64 group");
+                }
+            } else if (compact != null) {
+                compact.append(ch);
+            }
+        }
+        if (compact != null) {
+            binString = compact.toString();
+        }
+        if (binString.length() % 4 != 0) {
+            throw new IllegalArgumentException("Invalid Base64 padding");
+        }
+        return java.util.Base64.getDecoder().decode(binString);
     }
 
     /**

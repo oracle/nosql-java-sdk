@@ -7,11 +7,6 @@
 
 package oracle.nosql.driver.http;
 
-import static io.netty.handler.codec.http.DefaultHttpHeadersFactory.headersFactory;
-import static io.netty.handler.codec.http.DefaultHttpHeadersFactory.trailersFactory;
-import static io.netty.handler.codec.http.HttpMethod.HEAD;
-import static io.netty.handler.codec.http.HttpMethod.POST;
-import static io.netty.handler.codec.http.HttpVersion.HTTP_1_1;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static oracle.nosql.driver.ops.TableLimits.CapacityMode;
 import static oracle.nosql.driver.util.BinaryProtocol.DEFAULT_SERIAL_VERSION;
@@ -22,13 +17,12 @@ import static oracle.nosql.driver.util.BinaryProtocol.V3;
 import static oracle.nosql.driver.util.BinaryProtocol.V4;
 import static oracle.nosql.driver.util.CheckNull.requireNonNull;
 import static oracle.nosql.driver.util.HttpConstants.ACCEPT;
-import static oracle.nosql.driver.util.HttpConstants.CONNECTION;
 import static oracle.nosql.driver.util.HttpConstants.CONTENT_LENGTH;
 import static oracle.nosql.driver.util.HttpConstants.CONTENT_TYPE;
 import static oracle.nosql.driver.util.HttpConstants.COOKIE;
-import static oracle.nosql.driver.util.HttpConstants.REQUEST_NAMESPACE_HEADER;
 import static oracle.nosql.driver.util.HttpConstants.NOSQL_DATA_PATH;
 import static oracle.nosql.driver.util.HttpConstants.REQUEST_ID_HEADER;
+import static oracle.nosql.driver.util.HttpConstants.REQUEST_NAMESPACE_HEADER;
 import static oracle.nosql.driver.util.HttpConstants.SERVER_SERIAL_VERSION;
 import static oracle.nosql.driver.util.HttpConstants.SERVER_VERSION;
 import static oracle.nosql.driver.util.HttpConstants.SERVER_WARNING;
@@ -44,6 +38,7 @@ import java.io.DataOutputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.URL;
+import java.net.http.HttpTimeoutException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -53,7 +48,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -63,9 +57,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.net.ssl.SSLContext;
 
 import oracle.nosql.driver.AuthorizationProvider;
 import oracle.nosql.driver.DefaultRetryHandler;
+import oracle.nosql.driver.HttpHeaders;
 import oracle.nosql.driver.InvalidAuthorizationException;
 import oracle.nosql.driver.NoSQLException;
 import oracle.nosql.driver.NoSQLHandleConfig;
@@ -83,7 +79,6 @@ import oracle.nosql.driver.UnsupportedProtocolException;
 import oracle.nosql.driver.UnsupportedQueryVersionException;
 import oracle.nosql.driver.WriteThrottlingException;
 import oracle.nosql.driver.httpclient.HttpClient;
-import oracle.nosql.driver.httpclient.ResponseHandler;
 import oracle.nosql.driver.kv.AuthenticationException;
 import oracle.nosql.driver.kv.OAuthAccessTokenProvider;
 import oracle.nosql.driver.kv.StoreAccessTokenProvider;
@@ -113,22 +108,13 @@ import oracle.nosql.driver.ops.serde.SerializerFactory;
 import oracle.nosql.driver.ops.serde.nson.NsonSerializerFactory;
 import oracle.nosql.driver.query.QueryDriver;
 import oracle.nosql.driver.query.TopologyInfo;
+import oracle.nosql.driver.util.ArrayByteInputStream;
+import oracle.nosql.driver.util.ArrayByteOutputStream;
 import oracle.nosql.driver.util.ByteInputStream;
 import oracle.nosql.driver.util.HttpConstants;
-import oracle.nosql.driver.util.NettyByteInputStream;
-import oracle.nosql.driver.util.NettyByteOutputStream;
 import oracle.nosql.driver.util.RateLimiterMap;
 import oracle.nosql.driver.util.SerializationUtil;
 import oracle.nosql.driver.values.MapValue;
-
-import io.netty.buffer.ByteBuf;
-import io.netty.channel.Channel;
-import io.netty.handler.codec.http.DefaultFullHttpRequest;
-import io.netty.handler.codec.http.FullHttpRequest;
-import io.netty.handler.codec.http.HttpHeaderNames;
-import io.netty.handler.codec.http.HttpHeaders;
-import io.netty.handler.codec.http.HttpResponseStatus;
-import io.netty.handler.ssl.SslContext;
 
 /**
  * The HTTP driver client.
@@ -158,9 +144,9 @@ public class Client {
      */
     private final String host;
 
-    /**
-     * Tracks the unique client scoped request id.
-     */
+    private final AtomicInteger activeRequests = new AtomicInteger();
+
+    /** Tracks the unique client-scoped request ID. */
     private final AtomicInteger maxRequestId = new AtomicInteger(1);
 
     private final HttpClient httpClient;
@@ -263,20 +249,17 @@ public class Client {
         }
 
         kvRequestURI = httpConfig.getServiceURL().toString() + NOSQL_DATA_PATH;
-        host = httpConfig.getServiceURL().getHost();
+        host = HttpConstants.hostHeader(url);
 
         useSSL = "https".equalsIgnoreCase(protocol);
 
-        /*
-         * This builds an insecure context, usable for testing only
-         */
-        SslContext sslCtx = null;
+        SSLContext sslCtx = null;
         if (useSSL) {
             sslCtx = config.getSslContext();
             if (sslCtx == null) {
                 throw new IllegalArgumentException(
                     "Unable to configure https: " +
-                    "SslContext is missing from config");
+                    "SSLContext is missing from config");
             }
         }
 
@@ -284,10 +267,6 @@ public class Client {
          * create the HttpClient instance.
          */
         httpClient = createHttpClient(url, httpConfig, sslCtx, logger);
-        if (httpConfig.getProxyHost() != null) {
-            httpClient.configureProxy(httpConfig);
-        }
-
         authProvider= config.getAuthorizationProvider();
         if (authProvider == null) {
             throw new IllegalArgumentException(
@@ -300,7 +279,7 @@ public class Client {
             logFine(logger, "Starting client with rate limiting enabled");
             rateLimiterMap = new RateLimiterMap();
             tableLimitUpdateMap = new ConcurrentHashMap<String, AtomicLong>();
-            threadPool = Executors.newSingleThreadExecutor();
+            threadPool = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
         } else {
             logFine(logger, "Starting client with no rate limiting");
             rateLimiterMap = null;
@@ -311,7 +290,7 @@ public class Client {
         oneTimeMessages = new HashSet<String>();
         storeTopologies = new ConcurrentHashMap<String, TopologyInfo>();
         statsControl = new StatsControlImpl(config,
-            logger, httpClient, httpConfig.getRateLimitingEnabled());
+            logger, activeRequests, httpConfig.getRateLimitingEnabled());
 
         String extensionUserAgent = httpConfig.getExtensionUserAgent();
         if (extensionUserAgent != null) {
@@ -336,20 +315,9 @@ public class Client {
      */
     protected HttpClient createHttpClient(URL url,
                                           NoSQLHandleConfig httpConfig,
-                                          SslContext sslCtx,
+                                          SSLContext sslCtx,
                                           Logger logger) {
-        return new HttpClient(
-            url.getHost(),
-            url.getPort(),
-            httpConfig.getNumThreads(),
-            httpConfig.getConnectionPoolMinSize(),
-            httpConfig.getConnectionPoolInactivityPeriod(),
-            httpConfig.getMaxContentLength(),
-            httpConfig.getMaxChunkSize(),
-            sslCtx,
-            httpConfig.getSSLHandshakeTimeout(),
-            "NoSQL Driver",
-            logger);
+        return new HttpClient(httpConfig, sslCtx, httpConfig.getSSLHandshakeTimeout());
     }
 
     /**
@@ -375,15 +343,7 @@ public class Client {
     }
 
     public int getAcquiredChannelCount() {
-        return httpClient.getAcquiredChannelCount();
-    }
-
-    public int getTotalChannelCount() {
-        return httpClient.getTotalChannelCount();
-    }
-
-    public int getFreeChannelCount() {
-        return httpClient.getFreeChannelCount();
+        return activeRequests.get();
     }
 
     private boolean isOnPremAuthProvider() {
@@ -640,32 +600,12 @@ public class Client {
                 }
             }
 
-            ResponseHandler responseHandler = null;
             short serialVersionUsed = serialVersion;
             short queryVersionUsed = queryVersion;
-            ByteBuf buffer = null;
+            activeRequests.incrementAndGet();
             try {
-                /*
-                 * NOTE: the ResponseHandler will release the Channel
-                 * in its close() method, which is always called in the
-                 * finally clause. This handles both successful and retried
-                 * operations in the loop.
-                 */
-                Channel channel = httpClient.getChannel(thisIterationTimeoutMs);
-                /* update iteration timeout in case channel took some time */
-                thisIterationTimeoutMs =
-                    getIterationTimeoutMs(timeoutMs, startNanos);
-                /* ensure limiting didn't throw us over the timeout */
-                if (thisIterationTimeoutMs <= 0) {
-                    break;
-                }
-
                 requestId = Long.toString(nextRequestId());
-                responseHandler =
-                    new ResponseHandler(httpClient, logger, channel,
-                                        requestId, kvRequest.shouldRetry());
-                buffer = channel.alloc().directBuffer();
-                buffer.retain();
+                var buffer = new ArrayByteOutputStream();
 
                 /*
                  * we expressly check size limit below based on onprem versus
@@ -693,40 +633,36 @@ public class Client {
                  * processing (retry delays, etc) work correctly.
                  */
                 kvRequest.setTimeoutInternal(thisIterationTimeoutMs);
-                serialVersionUsed = writeContent(buffer, kvRequest,
-                                                 queryVersionUsed);
-                kvRequest.setTimeoutInternal(timeoutMs);
+                try {
+                    serialVersionUsed = writeContent(buffer, kvRequest, queryVersionUsed);
+                } finally {
+                    kvRequest.setTimeoutInternal(timeoutMs);
+                }
 
                 /*
                  * If on-premises, check against configurable limit.
                  * Otherwise check against internal hardcoded cloud limit.
                  */
                 if (isOnPremAuthProvider()) {
-                    if (buffer.readableBytes() >
+                    if (buffer.getOffset() >
                         httpClient.getMaxContentLength()) {
                         throw new RequestSizeLimitException("The request " +
-                            "size of " + buffer.readableBytes() +
+                            "size of " + buffer.getOffset() +
                             " exceeded the limit of " +
                             httpClient.getMaxContentLength());
                     }
                 } else {
                     kvRequest.setCheckRequestSize(true);
                     BinaryProtocol.checkRequestSizeLimit(
-                        kvRequest, buffer.readableBytes());
+                        kvRequest, buffer.getOffset());
                 }
 
-                final FullHttpRequest request =
-                    new DefaultFullHttpRequest(
-                        HTTP_1_1, POST, kvRequestURI,
-                        buffer,
-                        headersFactory().withValidation(false),
-                        trailersFactory().withValidation(false));
-                HttpHeaders headers = request.headers();
+                HttpHeaders headers = new HttpHeaders();
                 addCommonHeaders(headers);
-                int contentLength = buffer.readableBytes();
-                headers.add(HttpHeaderNames.HOST, host)
+                int contentLength = buffer.getOffset();
+                headers.add("Host", host)
                     .add(REQUEST_ID_HEADER, requestId)
-                    .setInt(CONTENT_LENGTH, contentLength);
+                    .set(CONTENT_LENGTH, Integer.toString(contentLength));
                 if (sessionCookie != null) {
                     headers.add(COOKIE, sessionCookie);
                 }
@@ -749,9 +685,9 @@ public class Client {
                  * Get request body bytes if the request needed to be signed
                  * with content
                  */
-                byte[] content = signContent ? getBodyBytes(buffer) : null;
+                byte[] content = buffer.toByteArray();
                 authProvider.setRequiredHeaders(authString, kvRequest, headers,
-                                                content);
+                                                signContent ? content : null);
 
                 String namespace = kvRequest.getNamespace();
                 if (namespace == null) {
@@ -767,33 +703,35 @@ public class Client {
                                      ", requestId=" + requestId);
                 }
                 long latencyNanos = System.nanoTime();
-                httpClient.runRequest(request, responseHandler, channel);
-
-                boolean isTimeout =
-                    responseHandler.await(thisIterationTimeoutMs);
-                if (isTimeout) {
-                    throw new TimeoutException("Request timed out after " +
-                        timeoutMs + " milliseconds: requestId=" + requestId);
+                int remaining = getIterationTimeoutMs(timeoutMs, startNanos);
+                if (remaining <= 0) {
+                    break;
+                }
+                var response = httpClient.send("POST", kvRequestURI, headers,
+                                               content, remaining);
+                var responseHeaders = HttpHeaders.from(response.headers());
+                if (!requestId.equals(responseHeaders.get(REQUEST_ID_HEADER))) {
+                    throw new java.net.ProtocolException("Unexpected response request ID");
                 }
 
                 if (isLoggable(logger, Level.FINE) &&
                     !kvRequest.getIsRefresh()) {
                     logTrace(logger, "Response: " + requestClass +
                                      ", status=" +
-                                     responseHandler.getStatus() +
+                                     response.statusCode() +
                                      ", requestId=" + requestId );
                 }
 
-                ByteBuf wireContent = responseHandler.getContent();
-                Result res = processResponse(responseHandler.getStatus(),
-                                       responseHandler.getHeaders(),
+                byte[] wireContent = response.body();
+                Result res = processResponse(response.statusCode(),
+                                       responseHeaders,
                                        wireContent,
                                        kvRequest,
                                        serialVersionUsed,
                                        queryVersionUsed);
                 rateDelayedMs += getRateDelayedFromHeader(
-                                       responseHandler.getHeaders());
-                int resSize = wireContent.readerIndex();
+                                       responseHeaders);
+                int resSize = wireContent.length;
                 long networkLatency =
                     (System.nanoTime() - latencyNanos) / 1_000_000;
 
@@ -949,7 +887,10 @@ public class Client {
                 }
                 try {
                     Thread.sleep(delayMs);
-                } catch (InterruptedException ie) {}
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new NoSQLException("Request interrupted", ie);
+                }
                 kvRequest.incrementRetries();
                 kvRequest.addRetryDelayMs(delayMs);
                 continue;
@@ -1027,7 +968,13 @@ public class Client {
                             e.getMessage());
                 }
                 throw e;
+            } catch (HttpTimeoutException e) {
+                exception = e;
+                break;
             } catch (IOException ioe) {
+                if (shutdown.get()) {
+                    throw new IllegalStateException("NoSQLHandle has been closed", ioe);
+                }
                 String name = ioe.getClass().getName();
                 logFine(logger, "Client execution IOException, name: " +
                         name + ", message: " + ioe.getMessage());
@@ -1043,7 +990,10 @@ public class Client {
 
                 try {
                     Thread.sleep(10);
-                } catch (InterruptedException ie) {}
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new NoSQLException("Request interrupted", ie);
+                }
 
                 continue;
             } catch (InterruptedException ie) {
@@ -1052,56 +1002,10 @@ public class Client {
                 logInfo(logger, "Client interrupted exception: " +
                         ie.getMessage());
                 /* this exception shouldn't retry -- direct throw */
-                throw new NoSQLException("Request interrupted: " +
-                                         ie.getMessage());
-            } catch (ExecutionException ee) {
-                /*
-                 * This can happen if a channel is bad in HttpClient.getChannel.
-                 * This happens if the channel is shut down by the server side
-                 * or the server (proxy) is restarted, etc. Treat it like
-                 * IOException above, but retry without waiting
-                 */
-                String name = ee.getCause().getClass().getName();
-                logFine(logger, "Client ExecutionException, name: " +
-                        name + ", message: " + ee.getMessage());
-
-                kvRequest.addRetryException(ee.getCause().getClass());
-                throwIfTransportRetryNotAllowed(kvRequest, ee.getCause(),
-                                                rateDelayedMs);
-                kvRequest.incrementRetries();
-                exception = ee.getCause();
-                continue;
-            } catch (TimeoutException te) {
-                exception = te;
-                logInfo(logger, "Timeout exception: " + te);
-                break; /* fall through to exception below */
-            } catch (Throwable t) {
-                /*
-                 * this is likely an exception from Netty, perhaps a bad
-                 * connection. Retry if the request allows it.
-                 */
-                /* Maybe make this logFine */
-                String name = t.getClass().getName();
-                logInfo(logger, "Client execute Throwable, name: " +
-                        name + "message: " + t.getMessage());
-
-                kvRequest.addRetryException(t.getClass());
-                throwIfTransportRetryNotAllowed(kvRequest, t, rateDelayedMs);
-                kvRequest.incrementRetries();
-                exception = t;
-                continue;
+                Thread.currentThread().interrupt();
+                throw new NoSQLException("Request interrupted", ie);
             } finally {
-                /*
-                 * Because the buffer.retain() is called after initialized, so
-                 * the reference count of buffer should be always > 0 here, just
-                 * call buffer.release(refCnt) to release it.
-                 */
-                if (buffer != null) {
-                    buffer.release(buffer.refCnt());
-                }
-                if (responseHandler != null) {
-                    responseHandler.close();
-                }
+                activeRequests.decrementAndGet();
             }
         } while (! timeoutRequest(startNanos, timeoutMs, exception));
 
@@ -1296,11 +1200,10 @@ public class Client {
      *
      * @throws IOException
      */
-    private short writeContent(ByteBuf content, Request kvRequest,
+    private short writeContent(ArrayByteOutputStream bos, Request kvRequest,
                                short queryVersion)
         throws IOException {
 
-        final NettyByteOutputStream bos = new NettyByteOutputStream(content);
         final short versionUsed = serialVersion;
         SerializerFactory factory = chooseFactory(kvRequest);
         factory.writeSerialVersion(versionUsed, bos);
@@ -1326,16 +1229,16 @@ public class Client {
      *
      * @return the programmatic response object
      */
-    final Result processResponse(HttpResponseStatus status,
+    final Result processResponse(int status,
                                  HttpHeaders headers,
-                                 ByteBuf content,
+                                 byte[] content,
                                  Request kvRequest,
                                  short serialVersionUsed,
                                  short queryVersionUsed) {
 
         processProxyWarning(headers);
 
-        if (!HttpResponseStatus.OK.equals(status)) {
+        if (status != 200) {
             processNotOKResponse(status, content);
 
             /* TODO: Generate and handle bad status other than 400 */
@@ -1349,7 +1252,7 @@ public class Client {
         setEnabledFeatures(headers);
 
         Result res = null;
-        try (ByteInputStream bis = new NettyByteInputStream(content)) {
+        try (ByteInputStream bis = new ArrayByteInputStream(content)) {
             res = processOKResponse(bis, kvRequest, serialVersionUsed,
                                     queryVersionUsed);
         }
@@ -1450,17 +1353,16 @@ public class Client {
      *
      * @param payload the payload representing the failure response
      */
-    private void processNotOKResponse(HttpResponseStatus status,
-                                      ByteBuf payload) {
-        if (HttpResponseStatus.BAD_REQUEST.equals(status)) {
-            int len = payload.readableBytes();
+    private void processNotOKResponse(int status,
+                                      byte[] payload) {
+        if (status == 400) {
+            int len = payload.length;
             String errMsg = (len > 0)?
-                payload.readCharSequence(len, UTF_8).toString() :
-                status.reasonPhrase();
+                new String(payload, UTF_8) :
+                "Bad Request";
             throw new NoSQLException("Error response: " + errMsg);
         }
-        throw new NoSQLException("Error response = " + status +
-                                 ", reason = " + status.reasonPhrase());
+        throw new NoSQLException("Error response = " + status);
     }
 
     /* set enabled features, if set in response headers */
@@ -1763,7 +1665,6 @@ public class Client {
 
     private void addCommonHeaders(HttpHeaders headers) {
         headers.set(CONTENT_TYPE, "application/octet-stream")
-            .set(CONNECTION, "keep-alive")
             .set(ACCEPT, "application/octet-stream")
             .set(USER_AGENT, getUserAgent());
     }
@@ -1804,7 +1705,7 @@ public class Client {
         if (enable == true && rateLimiterMap == null) {
             rateLimiterMap = new RateLimiterMap();
             tableLimitUpdateMap = new ConcurrentHashMap<String, AtomicLong>();
-            threadPool = Executors.newSingleThreadExecutor();
+            threadPool = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
         } else if (enable == false && rateLimiterMap != null) {
             rateLimiterMap.clear();
             rateLimiterMap = null;
@@ -2108,19 +2009,6 @@ public class Client {
                request.getOboToken() != null;
     }
 
-    /*
-     * Returns the request content bytes
-     */
-    private byte[] getBodyBytes(ByteBuf buffer) {
-        if (buffer.hasArray()) {
-            return buffer.array();
-        }
-
-        byte[] bytes = new byte[buffer.readableBytes()];
-        buffer.getBytes(buffer.readerIndex(), bytes);
-        return bytes;
-    }
-
     /**
      * @hidden
      * For testing use
@@ -2221,19 +2109,15 @@ public class Client {
                                      short queryVersion) throws IOException {
         if (prepareFilename == null ||
             !(kvReq instanceof PrepareRequest) ||
-            !(in instanceof NettyByteInputStream)) {
+            in.isDirect()) {
             return;
         }
         int offset = in.getOffset();
         try {
             PrepareRequest pReq = (PrepareRequest) kvReq;
-            NettyByteInputStream nis = (NettyByteInputStream) in;
-            ByteBuf buf = nis.buffer();
-            int numBytes = buf.readableBytes();
+            int numBytes = in.array().length - offset;
             byte[] bytes = new byte[numBytes];
-            for (int x = 0; x < numBytes; x++) {
-                bytes[x] = in.readByte();
-            }
+            in.readFully(bytes);
             try (DataOutputStream dos = new DataOutputStream(
                     new FileOutputStream(prepareFilename))) {
                 logFine(logger, "Serializing prepare response to " +
@@ -2271,30 +2155,18 @@ public class Client {
      * Execute an empty HEAD request to get server response headers
      */
     private boolean executeEmptyRequest() {
-        ResponseHandler responseHandler = null;
         try {
-            Channel ch = httpClient.getChannel(2000);
-            responseHandler = new ResponseHandler(httpClient, logger, ch);
-            final FullHttpRequest request =
-                new DefaultFullHttpRequest(HTTP_1_1, HEAD, kvRequestURI);
-            request.headers().add(HttpHeaderNames.HOST, host);
-            httpClient.runRequest(request, responseHandler, ch);
-            boolean isTimeout = responseHandler.await(2000);
-            if (isTimeout) {
-                logFine(logger,
-                        "Timeout on empty HEAD request on channel " + ch);
-                return false;
-            }
-            setEnabledFeatures(responseHandler.getHeaders());
+            var response = httpClient.send("HEAD", kvRequestURI,
+                                           new HttpHeaders(), null, 2000);
+            setEnabledFeatures(HttpHeaders.from(response.headers()));
             numOKResponses++;
             return true;
-        } catch (Throwable t) {
-            logFine(logger, "Exception sending HTTP HEAD: " + t);
-        } finally {
-            if (responseHandler != null) {
-                responseHandler.close();
-            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new NoSQLException("Request interrupted", e);
+        } catch (IOException e) {
+            logFine(logger, "Exception sending HTTP HEAD: " + e);
+            return false;
         }
-        return false;
     }
 }

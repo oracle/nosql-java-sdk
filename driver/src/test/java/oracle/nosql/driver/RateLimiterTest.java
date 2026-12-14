@@ -7,10 +7,10 @@
 
 package oracle.nosql.driver;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.concurrent.TimeUnit;
 
@@ -30,7 +30,7 @@ import oracle.nosql.driver.ops.TableResult;
 import oracle.nosql.driver.util.SimpleRateLimiter;
 import oracle.nosql.driver.values.MapValue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests for driver-side rate limiting. These tests require a
@@ -353,8 +353,8 @@ public class RateLimiterTest extends ProxyTestBase {
         }
         prepReq.setStatement(statement);
         PrepareResult prepRes = handle.prepare(prepReq);
-        assertTrue("Prepare statement failed",
-            prepRes.getPreparedStatement() != null);
+        assertTrue(prepRes.getPreparedStatement() != null,
+            "Prepare statement failed");
         readUnitsUsed += prepRes.getReadUnits();
 
         if (maxKB <= 0) {

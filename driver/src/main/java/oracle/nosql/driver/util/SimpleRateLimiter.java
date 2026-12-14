@@ -334,17 +334,22 @@ public class SimpleRateLimiter implements RateLimiter {
         }
 
         long endTime = System.currentTimeMillis() + sleepMs;
+        boolean interrupted = false;
         boolean done = false;
         while (done == false) {
             try {
                 TimeUnit.MILLISECONDS.sleep(sleepMs);
                 done = true;
             } catch (InterruptedException e) {
+                interrupted = true;
                 sleepMs = (int)(endTime - System.currentTimeMillis());
                 if (sleepMs <= 0) {
                     done = true;
                 }
             }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 
