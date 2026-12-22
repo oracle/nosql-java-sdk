@@ -712,7 +712,7 @@ public interface NoSQLHandle extends AutoCloseable {
     StatsControl getStatsControl();
 
     /**
-     * Enable or disable Change Streaming on a table.
+     * Enable or disable Change Streaming on an existing table.
      * <p>
      * Cloud service only.
      * <p>

@@ -177,8 +177,9 @@ public class TableRequest extends Request {
         return this;
     }
 
-    /**
-     * Sets Change Streaming enabled or disabled.
+    /*
+     * @hidden
+     * Sets Change Streaming enabled or disabled. The table must already exist.
      *
      * Cloud service only.
      * <p>
