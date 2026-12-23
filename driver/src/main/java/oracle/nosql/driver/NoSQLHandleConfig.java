@@ -1084,7 +1084,7 @@ public class NoSQLHandleConfig implements Cloneable {
      * compartment of the tenancy</li>
      * <li>If authenticated as an instance principal (see
      * {@link SignatureProvider#createWithInstancePrincipal}) the
-     * compartment id (OCID )must be specified by either using this method or
+     * compartment id (OCID) must be specified by either using this method or
      * in each Request object. If not an exception is thrown</li>
      * </ul>
      *

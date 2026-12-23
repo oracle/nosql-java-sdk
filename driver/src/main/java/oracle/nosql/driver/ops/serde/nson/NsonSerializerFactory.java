@@ -909,9 +909,15 @@ public class NsonSerializerFactory implements SerializerFactory {
                 if (rq.builder.manualCommit) {
                     writeMapField(ns, MANUAL_COMMIT, true);
                 }
-                if (rq.builder.compartmentOcid != null) {
-                    writeMapField(ns, COMPARTMENT_OCID, rq.builder.compartmentOcid);
+                String compartment = rq.builder.compartmentOcid;
+                if (compartment == null && rq.builder.getNumTables() > 0) {
+                    compartment = rq.builder.tables.get(0).compartmentOcid;
                 }
+                if (compartment == null) {
+                    // Client.execute has applied the handle default to the request.
+                    compartment = rq.getCompartment();
+                }
+                writeMapField(ns, COMPARTMENT_OCID, compartment);
                 if (rq.builder.maxPollInterval != null) {
                     int pollMillis = (int)rq.builder.maxPollInterval.toMillis();
                     writeMapField(ns, MAX_POLL_INTERVAL, pollMillis);

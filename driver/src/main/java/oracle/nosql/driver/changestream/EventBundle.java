@@ -11,6 +11,7 @@ import java.util.List;
 import java.time.Duration;
 
 import oracle.nosql.driver.NoSQLHandleConfig;
+import oracle.nosql.driver.ops.RetryStats;
 import oracle.nosql.driver.values.MapValue;
 
 /**
@@ -25,6 +26,7 @@ public class EventBundle {
     private byte[] cursor;
 
     private List<Event> events;
+    private RetryStats retryStats;
 
     /* internal use */
     private MapValue metadata;
@@ -81,6 +83,24 @@ public class EventBundle {
     /* Return the list of events containing change event data. */
     public List<Event> getEvents() {
         return events;
+    }
+
+    /**
+     * Returns the SDK retry statistics accumulated across all requests made
+     * by the poll call that returned this bundle. Polling again after an
+     * empty response is a separate request and does not count as a retry.
+     *
+     * @return the accumulated statistics, or null if no requests were retried
+     */
+    public RetryStats getRetryStats() {
+        return retryStats;
+    }
+
+    /*
+     * @hidden
+     */
+    void setRetryStats(RetryStats retryStats) {
+        this.retryStats = retryStats;
     }
 
     /**

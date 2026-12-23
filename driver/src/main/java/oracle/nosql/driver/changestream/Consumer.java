@@ -23,6 +23,7 @@ import oracle.nosql.driver.OperationNotSupportedException;
 import oracle.nosql.driver.RequestTimeoutException;
 import oracle.nosql.driver.changestream.ConsumerRequest.RequestMode;
 import oracle.nosql.driver.http.NoSQLHandleImpl;
+import oracle.nosql.driver.ops.RetryStats;
 import oracle.nosql.driver.values.JsonOptions;
 import oracle.nosql.driver.values.MapValue;
 
@@ -360,6 +361,7 @@ public class Consumer {
         int pollRequests = 0;
         long requestTimeNanos = 0;
         long retryDelayNanos = 0;
+        RetryStats retryStats = null;
         EventBundle bundle = null;
 
         try {
@@ -380,6 +382,12 @@ public class Consumer {
                         timeoutMs = (int)Math.min(Integer.MAX_VALUE, remainingMs);
                     }
                     bundle = pollOnce(limit, timeoutMs);
+                    if (bundle.getRetryStats() != null) {
+                        if (retryStats == null) {
+                            retryStats = new RetryStats();
+                        }
+                        retryStats.addStats(bundle.getRetryStats());
+                    }
                     pollRequests++;
                 } finally {
                     lock.unlock();
@@ -412,6 +420,7 @@ public class Consumer {
                      TimeUnit.NANOSECONDS.toMillis(requestTimeNanos));
         metadata.put("retryDelayMs",
                      TimeUnit.NANOSECONDS.toMillis(retryDelayNanos));
+        bundle.setRetryStats(retryStats);
         return bundle;
     }
 
@@ -449,6 +458,7 @@ public class Consumer {
             }
             mb.setCursor(this.cursor);
             mb.setConsumer(this);
+            mb.setRetryStats(res.getRetryStats());
             return mb;
         } catch (Exception e) {
             if (e.getMessage().contains("unknown opcode")) {

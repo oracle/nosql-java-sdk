@@ -104,8 +104,7 @@ public class ConsumerBuilder {
     public String groupId;
 
     /*
-     * The compartment ID to use for the consumer group. If this is empty, the
-     * default tenancy ID will be used.
+     * The explicit compartment ID for the consumer group.
      */
     public String compartmentOcid;
 
@@ -325,8 +324,8 @@ System.out.println("Using ocid='" + tcfg.tableOcid + "' for table='" + tcfg.tabl
 
     /**
      * Set the cloud compartment ID to use for this consumer.
-     * This is optional. If no compartment is specified, the default
-     * (root) compartment of the tenancy is used.
+     * This is optional. The consumer group payload defaults to the first
+     * table's compartment, then to the handle's configured default compartment.
      * The table may be in a different compartment, as specified in addTable().
      *
      * @param compartmentOcid The OCID of the compartment to use

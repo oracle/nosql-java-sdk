@@ -7,6 +7,7 @@
 
 package oracle.nosql.driver;
 
+import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.COMPARTMENT_OCID;
 import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.EVENT_BUNDLE;
 import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.EVENT_EVENTS;
 import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.EVENT_ID;
@@ -17,6 +18,7 @@ import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.TABLE_OCID;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertThrows;
@@ -41,6 +43,7 @@ import oracle.nosql.driver.changestream.EventBundle;
 import oracle.nosql.driver.changestream.Image;
 import oracle.nosql.driver.changestream.StartLocation;
 import oracle.nosql.driver.ops.Request;
+import oracle.nosql.driver.ops.RetryStats;
 import oracle.nosql.driver.ops.GetTableRequest;
 import oracle.nosql.driver.ops.ListTablesRequest;
 import oracle.nosql.driver.ops.ListTablesResult;
@@ -243,6 +246,33 @@ public class ChangeStreamProtocolTest {
                 assertEquals(2, server.pollTimeouts.size());
                 assertTrue(server.pollTimeouts.get(0) <= 2000);
                 assertTrue(server.pollTimeouts.get(1) <= 1700);
+                assertNull(bundle.getRetryStats());
+            } finally {
+                consumer.close();
+            }
+            server.assertHealthy();
+        }
+    }
+
+    @Test
+    public void testPollAccumulatesRequestRetryStats() throws Exception {
+        try (ConsumerServer server = new ConsumerServer();
+             NoSQLHandle handle = server.createHandle()) {
+            Consumer consumer = new ConsumerBuilder().handle(handle)
+                .addTable(EXTERNAL_PARENT_OCID, null, StartLocation.earliest())
+                .maxPollInterval(Duration.ofHours(1)).build();
+            try {
+                server.emptyFirstPoll = true;
+                server.failedPollAttempts = Arrays.asList(1, 3);
+                EventBundle bundle = consumer.poll(2, Duration.ofSeconds(5));
+                assertFalse(bundle.isEmpty());
+                assertEquals(2, bundle.getMetadata().getInt("pollRequests"));
+                RetryStats stats = bundle.getRetryStats();
+                assertEquals(2, stats.getRetries());
+                assertEquals(2, stats.getNumExceptions(SystemException.class));
+                assertTrue(stats.getDelayMs() > 0);
+                assertNull(consumer.poll(2, Duration.ofSeconds(1))
+                           .getRetryStats());
             } finally {
                 consumer.close();
             }
@@ -304,6 +334,35 @@ public class ChangeStreamProtocolTest {
     }
 
     @Test
+    public void testConsumerBuilderPayloadCompartment() throws Exception {
+        String handleCompartment = "ocid1.compartment.handle";
+        String tableCompartment = "ocid1.compartment.table";
+        String groupCompartment = "ocid1.compartment.group";
+        try (ConsumerServer server = new ConsumerServer();
+             NoSQLHandle handle = server.createHandle(null, handleCompartment)) {
+            ConsumerBuilder builder = new ConsumerBuilder().handle(handle)
+                .addTable(EXTERNAL_PARENT_OCID, tableCompartment,
+                          StartLocation.earliest());
+            builder.build().close();
+            assertEquals(tableCompartment, server.created.getString(COMPARTMENT_OCID));
+
+            builder.compartmentOcid(groupCompartment).build().close();
+            assertEquals(groupCompartment, server.created.getString(COMPARTMENT_OCID));
+
+            new ConsumerBuilder().handle(handle)
+                .addTable(EXTERNAL_PARENT_OCID, null, StartLocation.earliest())
+                .build().close();
+            assertEquals(handleCompartment, server.created.getString(COMPARTMENT_OCID));
+
+            new ConsumerBuilder().handle(handle).groupId("g")
+                .getMinimumConsumers(Duration.ofSeconds(1));
+            assertEquals(handleCompartment,
+                         server.minimumConsumers.getString(COMPARTMENT_OCID));
+            server.assertHealthy();
+        }
+    }
+
+    @Test
     public void testExplicitCompartmentSurvivesAllConsumerOperations() throws Exception {
         String compartment = "ocid1.compartment.consumer";
         try (ConsumerServer server = new ConsumerServer();
@@ -361,11 +420,13 @@ public class ChangeStreamProtocolTest {
         private int pollCount;
         private final List<Integer> pollTimeouts = new CopyOnWriteArrayList<>();
         private volatile boolean emptyFirstPoll;
+        private volatile List<Integer> failedPollAttempts = List.of();
         private final CountDownLatch commitStarted = new CountDownLatch(1);
         private volatile CountDownLatch releaseCommit;
         private volatile byte[] committedCursor;
         private volatile byte[] lastPollCursor;
         private volatile MapValue created;
+        private volatile MapValue minimumConsumers;
         private volatile byte[] createBody;
         private final CountDownLatch keepalive = new CountDownLatch(1);
 
@@ -406,15 +467,20 @@ public class ChangeStreamProtocolTest {
                             keepalive.countDown();
                         }
                         pollTimeouts.add(header.getInt("t"));
-                        if (!emptyFirstPoll || pollCount > 0) {
-                            response = Nson.readNsonMap(
-                                NettyByteInputStream.createFromBytes(
-                                    createPollResponse(
-                                        createEvent("event-1", EXTERNAL_PARENT_OCID),
-                                        createEvent("event-2", EXTERNAL_CHILD_OCID))));
+                        if (failedPollAttempts.contains(pollTimeouts.size())) {
+                            response.put("e", BinaryProtocol.SERVICE_UNAVAILABLE)
+                                .put("x", "Service temporarily unavailable");
+                        } else {
+                            if (!emptyFirstPoll || pollCount > 0) {
+                                response = Nson.readNsonMap(
+                                    NettyByteInputStream.createFromBytes(
+                                        createPollResponse(
+                                            createEvent("event-1", EXTERNAL_PARENT_OCID),
+                                            createEvent("event-2", EXTERNAL_CHILD_OCID))));
+                            }
+                            response.put("e", 0);
+                            response.put("cu", new byte[] {(byte)++pollCount});
                         }
-                        response.put("e", 0);
-                        response.put("cu", new byte[] {(byte)++pollCount});
                     } else {
                         int mode = payload.getInt("mm");
                         if (mode == 1) {
@@ -433,6 +499,7 @@ public class ChangeStreamProtocolTest {
                         } else if (mode == 6) {
                             response.put("cu", new byte[] {0});
                         } else if (mode == 7) {
+                            minimumConsumers = payload;
                             response.put("mc", 1);
                         } else if (mode != 3 && mode != 4) {
                             throw new AssertionError("Unexpected mode: " + mode);
@@ -470,8 +537,14 @@ public class ChangeStreamProtocolTest {
         }
 
         NoSQLHandle createHandle(String expectedCompartment) {
+            return createHandle(expectedCompartment, null);
+        }
+
+        NoSQLHandle createHandle(String expectedCompartment,
+                                 String defaultCompartment) {
             NoSQLHandleConfig config = new NoSQLHandleConfig(
                 "http://127.0.0.1:" + server.getAddress().getPort());
+            config.setDefaultCompartment(defaultCompartment);
             config.setAuthorizationProvider(new AuthorizationProvider() {
                 @Override
                 public String getAuthorizationString(Request request) {
