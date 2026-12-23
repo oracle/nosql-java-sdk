@@ -89,7 +89,7 @@ public class ChangeStreamProtocolTest {
         try {
             NettyByteOutputStream out = new NettyByteOutputStream(buffer);
             for (Boolean enabled : new Boolean[] {true, false, null}) {
-                request.setChangeStreamingEnabled(enabled);
+                request.setChangeStreamingFilter(enabled);
                 buffer.clear();
                 serializer.serialize(request, (short) 4, out);
                 MapValue payload = Nson.readNsonMap(
@@ -117,7 +117,7 @@ public class ChangeStreamProtocolTest {
         assertEquals(3, readListTablesResult(request, response)
                      .getLastReturnedIndex());
 
-        request.setChangeStreamingEnabled(false);
+        request.setChangeStreamingFilter(false);
         assertThrows(OperationNotSupportedException.class, () ->
             readListTablesResult(request, response));
         response.put("ce", true);

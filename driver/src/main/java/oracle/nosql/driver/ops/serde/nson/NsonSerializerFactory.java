@@ -2257,7 +2257,7 @@ public class NsonSerializerFactory implements SerializerFactory {
             writeMapField(ns, LIST_START_INDEX, rq.getStartIndex());
             writeMapField(ns, LIST_MAX_TO_READ, rq.getLimit());
             writeMapField(ns, NAMESPACE, rq.getNamespace());
-            Boolean enabled = rq.getChangeStreamingEnablement();
+            Boolean enabled = rq.getChangeStreamingFilter();
             if (enabled != null) {
                 writeMapField(ns, CHANGE_STREAM_ENABLED, enabled);
             }
@@ -2270,8 +2270,8 @@ public class NsonSerializerFactory implements SerializerFactory {
         public Result deserialize(Request request,
                                   ByteInputStream in,
                                   short serialVersion) throws IOException {
-            Boolean requested = ((ListTablesRequest) request)
-                .getChangeStreamingEnablement();
+            Boolean filter = ((ListTablesRequest) request)
+                .getChangeStreamingFilter();
             Boolean applied = null;
             ListTablesResult result = new ListTablesResult();
             MapWalker walker = getMapWalker(in);
@@ -2304,7 +2304,7 @@ public class NsonSerializerFactory implements SerializerFactory {
                 }
             }
             /* Older proxies skip unknown request fields. */
-            if (requested != null && !requested.equals(applied)) {
+            if (filter != null && !filter.equals(applied)) {
                 throw new OperationNotSupportedException(
                     "Server did not confirm the requested Change Streaming filter");
             }

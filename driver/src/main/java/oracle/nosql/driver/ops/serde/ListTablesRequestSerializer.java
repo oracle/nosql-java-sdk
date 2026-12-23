@@ -27,7 +27,7 @@ class ListTablesRequestSerializer extends BinaryProtocol implements Serializer {
 
         ListTablesRequest listRq = (ListTablesRequest) request;
 
-        if (listRq.getChangeStreamingEnablement() != null) {
+        if (listRq.getChangeStreamingFilter() != null) {
             throw new OperationNotSupportedException(
                 "Filtering tables by Change Streaming requires NSON support");
         }

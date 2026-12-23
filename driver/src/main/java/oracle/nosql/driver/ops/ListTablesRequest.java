@@ -27,7 +27,7 @@ public class ListTablesRequest extends Request {
     private int startIndex;
     private int limit;
     private String namespace;
-    private Boolean changeStreamingEnabled;
+    private Boolean changeStreamingFilter;
 
     /**
      * Filters the list by whether Change Streaming is enabled for each table.
@@ -36,12 +36,12 @@ public class ListTablesRequest extends Request {
      * If the service does not support filtering, executing a filtered request
      * throws {@link OperationNotSupportedException}.
      *
-     * @param enabled true for enabled tables, false for disabled tables,
-     * or null to list both (the default)
+     * @param enabled true to list only change stream enabled tables,
+     * false to list only disabled tables, or null to list both (the default).
      * @return this
      */
-    public ListTablesRequest setChangeStreamingEnabled(Boolean enabled) {
-        this.changeStreamingEnabled = enabled;
+    public ListTablesRequest setChangeStreamingFilter(Boolean enabled) {
+        this.changeStreamingFilter = enabled;
         return this;
     }
 
@@ -51,8 +51,8 @@ public class ListTablesRequest extends Request {
      * @return true for enabled tables, false for disabled tables, or null
      * if the request includes both
      */
-    public Boolean getChangeStreamingEnablement() {
-        return changeStreamingEnabled;
+    public Boolean getChangeStreamingFilter() {
+        return changeStreamingFilter;
     }
 
     /**

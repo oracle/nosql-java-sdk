@@ -151,7 +151,7 @@ public class ChangeStreamTest extends ProxyTestBase {
 
 
     @Test
-    public void listTablesByChangeStreamingEnabled() throws Exception {
+    public void listTablesByChangeStreamingFilter() throws Exception {
         assumeFalse(onprem);
         myBeforeTest();
 
@@ -170,7 +170,7 @@ public class ChangeStreamTest extends ProxyTestBase {
             streamingEnabled = true;
 
             ListTablesResult enabledTables = handle.listTables(
-                new ListTablesRequest().setChangeStreamingEnabled(true));
+                new ListTablesRequest().setChangeStreamingFilter(true));
             List<String> enabledNames = Arrays.asList(
                 enabledTables.getTables());
             assertTrue("enabled table missing from filtered list",
@@ -179,7 +179,7 @@ public class ChangeStreamTest extends ProxyTestBase {
                         enabledNames.contains(disabledTable));
 
             ListTablesResult disabledTables = handle.listTables(
-                new ListTablesRequest().setChangeStreamingEnabled(false));
+                new ListTablesRequest().setChangeStreamingFilter(false));
             List<String> disabledNames = Arrays.asList(
                 disabledTables.getTables());
             assertTrue("disabled table missing from filtered list",
