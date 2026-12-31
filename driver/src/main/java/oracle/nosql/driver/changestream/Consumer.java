@@ -507,7 +507,7 @@ public class Consumer {
     }
 
     /**
-     * Delete the consumer group.
+     * Delete the consumer group after closing all its consumers.
      *
      * This is a static method that does not require an active Consumer.
      *
@@ -524,22 +524,14 @@ public class Consumer {
      * @param groupId the group ID to be removed
      * @param compartmentOcid optional: compartment OCID. If not specified, the
      * root compartment OCID of the tenancy is used
-     * @param forceStop If true, stop all active consumption across all
-     * consumers in the group. Any active consumers in the group will get
-     * errors if they attempt to do any Change Streams operation after this
-     * method succeeds.
      */
     public static void deleteGroup(NoSQLHandle handle,
                                    String groupId,
-                                   String compartmentOcid,
-                                   boolean forceStop) {
+                                   String compartmentOcid) {
         /* TODO: use timeout */
         ConsumerBuilder tempBuilder = new ConsumerBuilder()
             .groupId(groupId)
             .compartmentOcid(compartmentOcid);
-        if (forceStop) {
-            tempBuilder.forceReset = true;
-        }
         ConsumerRequest req = new ConsumerRequest(RequestMode.DELETE).
                                      setBuilder(tempBuilder);
         try {

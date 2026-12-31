@@ -14,6 +14,7 @@ import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.EVENT_ID;
 import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.EVENT_RECORDS;
 import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.EVENT_REGION_NAME;
 import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.EVENT_TABLE_OCID;
+import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.FORCE_RESET;
 import static oracle.nosql.driver.ops.serde.nson.NsonProtocol.TABLE_OCID;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertArrayEquals;
@@ -382,7 +383,7 @@ public class ChangeStreamProtocolTest {
             } finally {
                 consumer.close();
             }
-            Consumer.deleteGroup(handle, "g", compartment, true);
+            Consumer.deleteGroup(handle, "g", compartment);
             server.assertHealthy();
         }
     }
@@ -501,7 +502,9 @@ public class ChangeStreamProtocolTest {
                         } else if (mode == 7) {
                             minimumConsumers = payload;
                             response.put("mc", 1);
-                        } else if (mode != 3 && mode != 4) {
+                        } else if (mode == 4) {
+                            assertFalse(payload.contains(FORCE_RESET));
+                        } else if (mode != 3) {
                             throw new AssertionError("Unexpected mode: " + mode);
                         }
                     }

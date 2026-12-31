@@ -9,6 +9,7 @@ package oracle.nosql.driver.changestream;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 import java.time.Duration;
 
 import oracle.nosql.driver.NoSQLHandle;
@@ -31,6 +32,8 @@ import oracle.nosql.driver.ops.TableResult;
  *        .build()
  */
 public class ConsumerBuilder {
+    private static final Logger logger =
+        Logger.getLogger(ConsumerBuilder.class.getName());
 
     /*
      * TableConfig represents the details for a single table in a change
@@ -315,7 +318,8 @@ public class ConsumerBuilder {
         try {
             TableResult res = handle.getTable(req);
             tcfg.tableOcid = res.getTableId();
-System.out.println("Using ocid='" + tcfg.tableOcid + "' for table='" + tcfg.tableName + "'");
+            logger.fine(() -> "Using ocid='" + tcfg.tableOcid +
+                              "' for table='" + tcfg.tableName + "'");
         } catch (Exception e) {
             throw new IllegalArgumentException("Can't get table '" +
                 tcfg.tableName + "' information: " + e);

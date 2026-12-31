@@ -91,7 +91,7 @@ public class ChangeStreamTest extends ProxyTestBase {
                 try { consumer.close(); } catch (Exception e) { e.printStackTrace(); }
             }
             for (String id : new String[] {group, epochGroup}) {
-                try { Consumer.deleteGroup(handle, id, null, true); }
+                try { Consumer.deleteGroup(handle, id, null); }
                 catch (Exception e) { e.printStackTrace(); }
             }
             for (String name : enabled) {
@@ -1045,100 +1045,34 @@ public class ChangeStreamTest extends ProxyTestBase {
         assumeFalse(onprem);
         myBeforeTest();
 
-        Consumer consumer1 = null;
-        Consumer consumer2 = null;
-
-        String tableName = "changestreamDeleteGroup";
+        String suffix = Long.toUnsignedString(System.nanoTime());
+        String tableName = "changestreamDeleteGroup_" + suffix;
+        String groupId = "deleteGroup_" + suffix;
+        tableOperation(handle, "create table " + tableName +
+            "(id integer, name string, primary key(id))",
+            new TableLimits(500, 500, 5), 20000);
+        enableDisableStreamingWithRateLimiting(handle, tableName, true);
         try {
-            /* Create a table */
-            TableResult tres = tableOperation(
-                handle,
-                "create table if not exists " + tableName +
-                "(id integer, name string, primary key(id))",
-                new TableLimits(500, 500, 5),
-                20000);
-            assertEquals(TableResult.State.ACTIVE, tres.getTableState());
-
-            /* Enable Change Streaming on table */
-            if (verbose)
-                System.out.println("Enable changestream on " + tableName);
-            enableDisableStreamingWithRateLimiting(handle, tableName, true);
-
-            /* create Change Streaming consumers */
-            consumer1 = new ConsumerBuilder()
+            ConsumerBuilder builder = new ConsumerBuilder().handle(handle)
                 .addTable(tableName, null, StartLocation.earliest())
-                .groupId("deleteGroup")
-                .commitAutomatic()
-                .handle(handle)
-                .build();
-
-            consumer2 = new ConsumerBuilder()
-                .addTable(tableName, null, StartLocation.earliest())
-                .groupId("deleteGroup")
-                .commitAutomatic()
-                .handle(handle)
-                .build();
-
-            if (verbose) System.out.println("Created two consumers");
-
-
-            /* Put 100 records */
-            for (int i=0; i<100; i++) {
-                MapValue value = new MapValue().put("id", i).put("name", "jane");
-                PutRequest putRequest = new PutRequest()
-                    .setValue(value)
-                    .setTableName(tableName);
-                PutResult res = handle.put(putRequest);
-                assertNotNull(res.getVersion());
-            }
-
-            if (verbose) System.out.println("Finish inserting records");
-
-            // poll from both consumers. Get about 20 records.
-            Map<MapValue, MapValue> records1 = new HashMap<>();
-            Map<MapValue, MapValue> records2 = new HashMap<>();
-
-            // wait up to 20 seconds for all records
-            long startTime = System.currentTimeMillis();
-            do {
-                if (verbose) System.out.println("Poll for consumer 1");
-                pollEvents(consumer1, 5, records1, 5);
-
-                if (verbose) System.out.println("Poll for consumer 2");
-                pollEvents(consumer2, 5, records2, 5);
-
-                if (records1.size() + records2.size() > 20) {
-                    break;
-                }
-                long now = System.currentTimeMillis();
-                if ((now - startTime) > 200000) {
-                    System.out.println("Giving up looking for 20 records " +
-                            "after 200 seconds");
-                    break;
-                }
-            } while(true);
-
-            /* Use a separate call to delete the entire group */
-            Consumer.deleteGroup(handle, "deleteGroup", null, true);
-
-            /* try again to poll for more records. This should fail. */
+                .groupId(groupId).commitManual();
+            Consumer consumer = builder.build();
             try {
-                pollEvents(consumer1, 5, records1, 5);
-                fail("Consumer 1 Poll after group delete should have failed");
-            } catch (Exception e) {
-                /* TODO: check type of exception */
+                putAndPollCommitEvent(consumer, tableName, "first");
+                consumer.commit(null);
+            } finally {
+                consumer.close();
             }
+            Consumer.deleteGroup(handle, groupId, null);
 
+            /* Reusing the group ID starts from the beginning again. */
+            Consumer replacement = builder.build();
             try {
-                pollEvents(consumer2, 5, records1, 5);
-                fail("Consumer 2 Poll after group delete should have failed");
-            } catch (Exception e) {
-                /* TODO: check type of exception */
+                pollCommitEvent(replacement, "first");
+            } finally {
+                replacement.close();
             }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            fail("Exception in test: " + e);
+            Consumer.deleteGroup(handle, groupId, null);
         } finally {
             enableDisableStreamingWithRateLimiting(handle, tableName, false);
         }
