@@ -355,10 +355,16 @@ public class ChangeStreamProtocolTest {
                 .build().close();
             assertEquals(handleCompartment, server.created.getString(COMPARTMENT_OCID));
 
-            new ConsumerBuilder().handle(handle).groupId("g")
-                .getMinimumConsumers(Duration.ofSeconds(1));
+            assertEquals(5, new ConsumerBuilder().handle(handle)
+                .addTable("table1", null, null).getMaximumConsumers());
+            MapValue table = server.maximumConsumers.get("ct").asArray()
+                .get(0).asMap();
+            assertEquals(EXTERNAL_PARENT_OCID, table.getString(TABLE_OCID));
+            assertFalse(server.maximumConsumers.contains("tfr"));
+            assertThrows(IllegalArgumentException.class,
+                () -> new ConsumerBuilder().handle(handle).getMaximumConsumers());
             assertEquals(handleCompartment,
-                         server.minimumConsumers.getString(COMPARTMENT_OCID));
+                         server.maximumConsumers.getString(COMPARTMENT_OCID));
             server.assertHealthy();
         }
     }
@@ -377,9 +383,10 @@ public class ChangeStreamProtocolTest {
                 consumer.poll(2, Duration.ofSeconds(1)).commit(null);
                 consumer.commit(null);
                 consumer.reset();
-                assertEquals(1, new ConsumerBuilder().handle(handle)
-                    .groupId("g").compartmentOcid(compartment)
-                    .getMinimumConsumers(Duration.ofSeconds(1)));
+                assertEquals(5, new ConsumerBuilder().handle(handle)
+                    .compartmentOcid(compartment)
+                    .addTable(EXTERNAL_PARENT_OCID, null, null)
+                    .getMaximumConsumers());
             } finally {
                 consumer.close();
             }
@@ -427,7 +434,7 @@ public class ChangeStreamProtocolTest {
         private volatile byte[] committedCursor;
         private volatile byte[] lastPollCursor;
         private volatile MapValue created;
-        private volatile MapValue minimumConsumers;
+        private volatile MapValue maximumConsumers;
         private volatile byte[] createBody;
         private final CountDownLatch keepalive = new CountDownLatch(1);
 
@@ -455,6 +462,7 @@ public class ChangeStreamProtocolTest {
                             .put("ce", false).put("cgh", false);
                     } else if (header.getInt("o") == OpCode.GET_TABLE.ordinal()) {
                         response.put("n", "table1")
+                            .put(TABLE_OCID, EXTERNAL_PARENT_OCID)
                             .put("as", BinaryProtocol.ACTIVE);
                         if (streamMetadata) {
                             response.put("ce", streaming);
@@ -500,8 +508,8 @@ public class ChangeStreamProtocolTest {
                         } else if (mode == 6) {
                             response.put("cu", new byte[] {0});
                         } else if (mode == 7) {
-                            minimumConsumers = payload;
-                            response.put("mc", 1);
+                            maximumConsumers = payload;
+                            response.put("mxc", 5);
                         } else if (mode == 4) {
                             assertFalse(payload.contains(FORCE_RESET));
                         } else if (mode != 3) {

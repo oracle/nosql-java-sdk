@@ -352,33 +352,24 @@ public class ConsumerBuilder {
     }
 
     /**
-     * Get the minimum number of consumers required to completely read all
-     * events in a stream within a specified timeframe.
+     * Returns the maximum number of consumers in one group that can read
+     * from the configured table in parallel. Configure a handle and a table
+     * with {@link #addTable} before calling this method.
      *
-     * Given the Builder configuration (groupID, table, start mode),
-     * this method will return the minimum number of consumers needed to
-     * read all events within the duration given.
-     * The Builder config must have either a valid current groupID, or
-     * a table name, compartmentId, and startMode.
+     * The value returned from this method indicates the maximum number of
+     * consumers that can be run in parallel for this table and still get events.
+     * Additional consumers created above this amount will get zero events.
      *
-     * Note the returned value is an estimate: application-side
-     * processing time of events may affect the accuracy of this value.
-     *
-     * @param timeframe The desired time to read all events
-     * @return the number of consumers needed to read all events in
-     * the given timeframe.
+     * @return the maximum number of consumers
      */
-    public int getMinimumConsumers(Duration timeframe) {
-        if (this.handle == null) {
-            throw new IllegalArgumentException(
-                "getMinimumConsumers requires a valid NoSQL handle");
-        }
-        ConsumerRequest req = new ConsumerRequest(RequestMode.MIN_CONSUMERS).
-                                     setBuilder(this).timeframe(timeframe);
+    public int getMaximumConsumers() {
+        validate();
+        ConsumerRequest req = new ConsumerRequest(RequestMode.MAX_CONSUMERS).
+                                     setBuilder(this);
         try {
             ConsumerResult res =
                 (ConsumerResult) ((NoSQLHandleImpl)this.handle).getClient().execute(req);
-            return res.minimumConsumers;
+            return res.maximumConsumers;
         } catch (Exception e) {
             if (e.getMessage().contains("unknown opcode")) {
                 throw new OperationNotSupportedException("Change Streaming not supported by server");

@@ -7,8 +7,6 @@
 
 package oracle.nosql.driver.changestream;
 
-import java.time.Duration;
-
 import oracle.nosql.driver.ops.Request;
 import oracle.nosql.driver.ops.serde.Serializer;
 import oracle.nosql.driver.ops.serde.SerializerFactory;
@@ -30,7 +28,7 @@ public class ConsumerRequest extends Request {
         DELETE(4),
         COMMIT(5),
         RESET(6),
-        MIN_CONSUMERS(7);
+        MAX_CONSUMERS(7);
 
         RequestMode(int i) {
             //TODO Auto-generated constructor stub
@@ -42,9 +40,6 @@ public class ConsumerRequest extends Request {
 
     // cursor is used when closing a consumer
     public byte[] cursor;
-
-    // Desired time to read all events when estimating minimum consumers
-    public Duration timeframe;
 
     public ConsumerRequest(RequestMode mode) {
         this.mode = mode;
@@ -66,14 +61,6 @@ public class ConsumerRequest extends Request {
      */
     public ConsumerRequest setCursor(byte[] cursor) {
         this.cursor = cursor;
-        return this;
-    }
-
-    /*
-     * @hidden
-     */
-    public ConsumerRequest timeframe(Duration timeframe) {
-        this.timeframe = timeframe;
         return this;
     }
 
